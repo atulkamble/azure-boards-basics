@@ -1,4 +1,7 @@
 import unittest
+import datetime as dt
+from unittest.mock import patch
+from urllib.parse import unquote
 from pathlib import Path
 from delete import QUERIES, TITLES
 from deploy import deploy
@@ -65,3 +68,57 @@ class LabTest(unittest.TestCase):
             row = f"| {kind} | {title} | `{path}` | {priority} | {estimate} |"
             self.assertIn(row, readme)
         self.assertEqual(keys, TITLES)
+
+
+    def test_undated_sprints(self):
+        class Sunday(dt.date):
+            @classmethod
+            def today(cls):
+                return cls(2026, 12, 27)
+
+        nodes = {f"Student Lab Sprint {i}": {"name": f"Student Lab Sprint {i}",
+                 "identifier": str(i)} for i in range(1, 4)}
+        writes = []
+
+        def api(path, body=None, method=None):
+            if path.endswith("workitemtypes"):
+                return {"value": [{"name": k} for k in ("Epic", "Issue", "Task")]}
+            if path.endswith("wiql"):
+                return {"workItems": []}
+            if "teamsettings" in path:
+                self.assertIsNone(body)
+                return {"value": [{"id": n["identifier"]} for n in nodes.values()]}
+            if "classificationnodes/iterations/" in path:
+                node = nodes[unquote(path.split("/")[-1])]
+                if body:
+                    self.assertEqual(method, "PATCH")
+                    writes.append(node["name"])
+                    node.update(body)
+                return node
+            if "classificationnodes" in path:
+                self.assertIsNone(body)
+                return {"children": list(nodes.values())}
+            if "workitems/$" in path:
+                return {"id": 1, "url": "example"}
+            if "queries/" in path:
+                return {"children": []}
+            self.fail(path)
+
+        def run(apply, start=None):
+            deploy(api, "project", "project Team", start, apply)
+
+        with patch("deploy.dt.date", Sunday):
+            run(False)
+            self.assertEqual(writes, [])
+            run(True)
+            self.assertEqual(writes, list(nodes))
+            self.assertEqual(nodes["Student Lab Sprint 1"]["attributes"]["startDate"], "2026-12-28")
+            self.assertEqual(nodes["Student Lab Sprint 3"]["attributes"]["finishDate"], "2027-02-07")
+            run(True)
+            with self.assertRaisesRegex(ValueError, "Dates conflict"):
+                run(True, Sunday(2027, 1, 4))
+            self.assertEqual(len(writes), 3)
+            for node in nodes.values():
+                node.pop("attributes")
+            run(True, Sunday(2027, 1, 4))
+            self.assertEqual(nodes["Student Lab Sprint 1"]["attributes"]["startDate"], "2027-01-04")
