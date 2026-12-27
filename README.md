@@ -6,6 +6,21 @@ Practice planning a **Student Management System** in Azure DevOps. Start with a 
 
 Use a project with the **Basic** process and permission to edit work items. The examples use project `project` and team `project Team`. Substitute your own names. Ask a team administrator for help if sprint settings are unavailable.
 
+## Command reference
+
+[Setup and sign-in](#how-to-run-the-deployment-scripts) · [Verify deployment](#step-5-verify-the-deployment) · [Practice exercises](#1-work-items) · [Cleanup instructions](#clean-up-the-lab)
+
+Run one command at a time from the repository folder after signing in. The defaults target **cloudnautic / project**. Review each preview before using `--apply`.
+
+| Action | macOS or Linux | Windows PowerShell |
+|---|---|---|
+| Preview deployment | `bash deploy.sh` | `python deploy.py` |
+| Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
+| Preview cleanup | `bash delete.sh` | `python delete.py` |
+| Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
+
+**Cleanup searches all teams in the project.** Check the listed IDs before typing `DELETE`. Sprint dates and team iterations stay in place.
+
 ## How to run the deployment scripts
 
 **Default destination** — `cloudnautic` → `project` → `project Team`. The project and team must already exist. If you use another project, follow **Choose another destination** below before running the preview.
@@ -92,6 +107,39 @@ Run the same preview again without `--apply`. Expect **Reuse** for the sprints a
 - Set capacity, backlog order, card states and the Delivery Plan manually. Use the existing Analytics views.
 - Reruns reuse matching sprint dates, tagged items by type and title, and personal queries by name. Existing items are left unchanged. Avoid simultaneous runs or renaming items before rerunning. If interrupted, preview again before applying. Changes are saved individually.
 - Run `python3 -m unittest test_deploy` for an offline simulation of preview, creation, parent links and repeat deployment.
+
+## Clean up the lab
+
+After the exercises, sign in with the account that deployed the lab. Work from the repository folder. If your clone predates the cleanup scripts, run `git pull --ff-only` first.
+
+### 1. Preview cleanup
+
+Use the same organization and project as deployment. Cleanup ignores team boundaries and does not accept `--team` or `--start`.
+
+| Destination | macOS or Linux | Windows PowerShell |
+|---|---|---|
+| Default | `bash delete.sh` | `python delete.py` |
+| Custom example | `bash delete.sh --org myorg --project Demo` | `python delete.py --org myorg --project Demo` |
+
+A fresh, unchanged lab should show **9 work items and 5 personal queries**. Check every ID, especially in a shared project.
+
+### 2. Confirm cleanup
+
+Repeat your preview command with `--apply` appended. Keep the same destination flags. Type `DELETE` only if every listed resource belongs to your lab. Press Enter without typing anything to cancel.
+
+| Resource | Result |
+|---|---|
+| Tagged Tasks, Issues and Epic | Moved to the Recycle Bin, children first |
+| Matching queries under My Queries | Deleted. Save a copy of any customizations first. |
+| Sprints, team iterations, delivery plans and shared queries | Preserved |
+
+Work items must have the exact `StudentBoardsLabV1` tag and original type and title. Renamed or untagged items remain. Duplicate matches stop cleanup. Another user's matching item can still qualify. Personal queries must match a lab query name and contain the lab tag in their WIQL.
+
+### 3. Verify cleanup
+
+Repeat the preview without `--apply`. Expect `0 work items, 0 queries. Sprints retained.` after a complete cleanup. If interrupted, earlier deletions still apply. Review the remaining matches before retrying. To recover work items, open **Boards → Work items → Recycle Bin**.
+
+Run `python3 -m unittest test_delete test_deploy` to simulate both workflows offline. On Windows use `python` instead of `python3`.
 
 ### Troubleshooting
 
@@ -222,31 +270,3 @@ Useful report fields include Work Item ID, Title, State, Assigned To, Priority, 
 - **GitHub integration** — With a connected repository, include `AB#123` in a commit message to link work item 123. Replace 123 with your actual ID. The reference alone does not move the card to Doing.
 
 [Microsoft Learn · Azure Boards](https://learn.microsoft.com/en-us/azure/devops/boards/) · [Process comparison](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process) · [Delivery Plans](https://learn.microsoft.com/en-us/azure/devops/boards/plans/review-team-plans)
-
-## Clean up the lab
-
-Sign in as the user who deployed the lab and run these commands from the repository folder. For an older clone, run `git pull --ff-only` first.
-
-**macOS or Linux**
-
-```bash
-bash delete.sh
-bash delete.sh --apply
-```
-
-**Windows PowerShell**
-
-```powershell
-python delete.py
-python delete.py --apply
-```
-
-The first command previews the selection. The second lists it again and waits for you to type **DELETE**. Any other response cancels. Check every ID before confirming.
-
-- Defaults to `cloudnautic` and `project`. For another destination append `--org myorg --project Demo` to both commands. Selection spans the entire project, including all teams.
-- Matches the exact lab tag and original work item type and title. Identical matches from other users can qualify. Duplicate matches stop cleanup. Renamed or untagged items remain.
-- Moves Tasks, Issues and the Epic to the Recycle Bin in that order. Deletes personal queries matching the five lab names with the lab tag in their WIQL. Save any customized queries you need first.
-- Keeps sprint dates, team iterations, delivery plans and shared queries. Reuse the existing sprints on the next deployment.
-- Run the preview again to check for remaining matches. If interrupted, earlier deletions still apply. Restore work items from **Boards → Work items → Recycle Bin** if needed.
-
-Run `python3 -m unittest test_delete test_deploy` to simulate both workflows offline.
