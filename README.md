@@ -15,6 +15,10 @@ Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#p
 
 ## Create All
 
+A **sprint** is a fixed period in which a team works toward a specific goal. In this lab, each sprint lasts two weeks.
+
+The goal of Student Lab Sprint 1 is to let students sign in. The team breaks the **Student Login** Issue into two Tasks, **Create login form** and **Validate credentials**.
+
 The commands below use `--start 2026-12-28` to reproduce this classroom schedule. Each sprint lasts 14 days, including the finish date.
 
 | Sprint | Start | Finish | Issue |
@@ -316,7 +320,7 @@ The plan uses the selected team’s Issues backlog and a **StudentBoardsLabV1** 
 
 ### 1. Prepare three sprints
 
-A **sprint** is a fixed period for planned work. In **Boards → Sprints**, select the first lab sprint and choose **Set dates**. Repeat for the other two. If the sprints are missing, ask your team administrator to create them and select them for your team.
+In **Boards → Sprints**, select the first lab sprint and choose **Set dates**. Repeat for the other two. If the sprints are missing, ask your team administrator to create them and select them for your team.
 
 Use the dates below as an example. Choose three consecutive two-week periods that fit your schedule. Leave shared sprint dates unchanged.
 
