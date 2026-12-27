@@ -146,6 +146,22 @@ python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-
 
 ### Step 5. Verify the deployment
 
+Match the IDs printed as `AB#<id>` during creation with the titles below. The Epic uses the project root. The script sets each Task’s sprint and priority to match its parent Issue at creation.
+
+| Type | Title | Iteration Path | Priority | Estimate |
+|---|---|---|---|---|
+| Epic | Student Management System | `project` | 1 | — |
+| Issue | Student Login | `project\Student Lab Sprint 1` | 1 | 3 points |
+| Task | Create login form | `project\Student Lab Sprint 1` | 1 | 4 hours |
+| Task | Validate credentials | `project\Student Lab Sprint 1` | 1 | 4 hours |
+| Issue | Student Registration | `project\Student Lab Sprint 2` | 1 | 5 points |
+| Task | Create registration form | `project\Student Lab Sprint 2` | 1 | 4 hours |
+| Task | Save student record | `project\Student Lab Sprint 2` | 1 | 4 hours |
+| Issue | Student Dashboard | `project\Student Lab Sprint 3` | 2 | 5 points |
+| Task | Display student details | `project\Student Lab Sprint 3` | 2 | 4 hours |
+
+The script sets `StudentBoardsLabV1` on all nine items. Azure DevOps supplies the default state and area. The script leaves Assigned To unset. The `--team` option selects the team for sprint membership. Work item matching and cleanup span the project.
+
 | Where to look | Expected after a fresh deployment |
 |---|---|
 | Backlogs → Epics | 1 Student Management System Epic |
@@ -156,9 +172,9 @@ python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-
 
 Run the same preview again without `--apply`. Expect **Reuse** for the sprints and work items and **Keep query** for the saved queries.
 
-- The script creates **Student Lab Sprint 1–3** starting on Monday (today or next Monday), 9 linked work items and 5 personal queries filtered by the tag `StudentBoardsLabV1`. Use these sprint names throughout the exercises below. Skip manual creation of those resources.
-- Check **Boards → Sprints** for two tasks in the first lab sprint and **Queries → My Queries** for five Student Lab queries. Items start unassigned. Assign one to yourself to populate My Work.
-- Set capacity, backlog order, card states and the Delivery Plan manually. Use the existing Analytics views.
+- The script creates **Student Lab Sprint 1**, **Student Lab Sprint 2** and **Student Lab Sprint 3**. On a fresh run without `--start`, the first sprint starts today if Monday or next Monday otherwise. The script also creates 9 linked work items and 5 personal queries filtered by the tag `StudentBoardsLabV1`. Use these sprint names throughout the exercises below. Skip manual creation of those resources.
+- Check **Boards → Sprints** for two tasks in the first lab sprint and **Queries → My Queries** for five Student Lab queries. The My Work query can be empty until you assign yourself an item.
+- Set assignments, capacity, backlog order, card states and the Delivery Plan manually. Use the existing Analytics views.
 - Reruns reuse matching sprint dates, tagged items by type and title, and personal queries by name. Existing items are left unchanged. Avoid simultaneous runs or renaming items before rerunning. If interrupted, preview again before applying. Changes are saved individually.
 - Run `python3 -m unittest test_deploy` for an offline simulation of preview, creation, parent links and repeat deployment.
 
@@ -166,15 +182,15 @@ Run the same preview again without `--apply`. Expect **Reuse** for the sprints a
 
 ## Manual setup
 
-Use three available team sprints or ask your team administrator to create them. In a shared project, use dedicated lab sprints to avoid changing another team's schedule.
+For a manual-only lab, use the three names below in a dedicated project or substitute your own sprint names throughout. Ask your team administrator to create and select them for the team if needed. In a shared project, use dedicated lab sprints to avoid changing another team's schedule.
 
-Open **Boards → Sprints**, select **Sprint 1 → Set dates** and enter the dates. Repeat for the other sprints. Use these sample dates or start with your next Monday.
+Open **Boards → Sprints**, select **Student Lab Sprint 1 → Set dates** and enter the dates. Repeat for the other sprints. Use these sample dates or start with your next Monday.
 
 | Sprint | Start | End | Expected result |
 |---|---|---|---|
-| Sprint 1 | 28 Dec 2026 | 10 Jan 2027 | Students can sign in |
-| Sprint 2 | 11 Jan 2027 | 24 Jan 2027 | New students can register |
-| Sprint 3 | 25 Jan 2027 | 7 Feb 2027 | Students can view their details |
+| Student Lab Sprint 1 | 28 Dec 2026 | 10 Jan 2027 | Students can sign in |
+| Student Lab Sprint 2 | 11 Jan 2027 | 24 Jan 2027 | New students can register |
+| Student Lab Sprint 3 | 25 Jan 2027 | 7 Feb 2027 | Students can view their details |
 
 ## 1. Work items
 
@@ -197,16 +213,18 @@ For each child, select **Add link → Existing item → Parent**, enter the pare
 
 ### Fields to fill in
 
+For manual setup, copy the titles, priorities and estimates from the [deployment table](#step-5-verify-the-deployment). Use `StudentManual` on each manual item to keep it separate from scripted cleanup.
+
 | Field | Example | What it tells the team |
 |---|---|---|
 | Title | Student Login | What to build |
 | Description | Students can sign in with email and password. Invalid credentials show an error. | How to check the result |
-| Assigned To | Your name | Who owns the work |
+| Assigned To | Leave blank until section 2 | Who owns the work |
 | State | To Do | Current progress |
 | Area Path | `project` | Which team area owns it |
-| Iteration Path | `project\Sprint 1` | When to work on it |
+| Iteration Path | `project\Student Lab Sprint 1` | When to work on it |
 | Priority | 1 | Importance, with 1 highest |
-| Tags | Frontend, Login | How to group related items |
+| Tags | `StudentManual` | How to group related items |
 | Parent link | Student Management System | Which larger item contains this Issue |
 | Effort on an Issue | 3 points | Relative size |
 | Remaining Work on a Task | 4 hours | Time still needed |
@@ -217,15 +235,15 @@ A **backlog** is an ordered list of work the team plans to deliver. **Priority**
 
 Student Login and Student Registration both have priority 1. The team places Login first so it can test sign-in with an existing account.
 
-**Both paths resume here.** For automated setup, read Sprint 1 as **Student Lab Sprint 1**, and likewise for Sprints 2 and 3. Assign Student Login to yourself so it appears in My Work.
+**Both paths resume here.** Assign Student Login to yourself so it appears in My Work.
 
 Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issues into this order. Verify that each Issue and its Tasks share the same sprint.
 
 | Order | Issue | Priority | Effort | Sprint |
 |---|---|---|---|---|
-| 1 | Student Login | 1 | 3 | Sprint 1 |
-| 2 | Student Registration | 1 | 5 | Sprint 2 |
-| 3 | Student Dashboard | 2 | 5 | Sprint 3 |
+| 1 | Student Login | 1 | 3 | Student Lab Sprint 1 |
+| 2 | Student Registration | 1 | 5 | Student Lab Sprint 2 |
+| 3 | Student Dashboard | 2 | 5 | Student Lab Sprint 3 |
 
 ## 3. Sprints
 
@@ -245,7 +263,7 @@ This example assumes one person owns both Tasks and has no other work or days of
 
 Open **Boards → Sprints** and select the first lab sprint.
 
-- **Backlog** — Check that Student Login appears in Sprint 1.
+- **Backlog** — Check that Student Login appears in Student Lab Sprint 1.
 - **Capacity** — Select your name, choose Development and enter 6 hours per day. Ten working days with no days off give 60 hours.
 - **Taskboard** — Move Create login form to Doing. Update Remaining Work as you progress.
 - **Analytics** — Review the burndown chart as remaining work decreases.
@@ -291,15 +309,17 @@ For example, Student Login leaves Pending Issues when it moves to Doing. It appe
 
 **Automated setup** — Open **Boards → Queries → My Queries** and run the five saved queries beginning with **Student Lab -**. They already filter by the lab tag and use the deployed sprint names.
 
-**Manual setup** — Open **Boards → Queries → New query**. Choose **Flat list of work items**. Keep `Team Project = @Project`. Add the conditions below with **And**. Run and save each query separately under **My Queries**.
+**Manual setup** — Open **Boards → Queries → New query**. Choose **Flat list of work items**. Keep `Team Project = @Project` and add `Tags Contains StudentManual`. Use the short query names in the second column. Add the conditions below with **And**. Run and save each query separately under **My Queries**.
 
-| Save as | Conditions |
-|---|---|
-| Pending Issues | `Work Item Type = Issue` and `State = To Do` |
-| My Work | `Assigned To = @Me` |
-| Completed Issues | `Work Item Type = Issue` and `State = Done` |
-| High Priority | `Priority = 1` |
-| Sprint 1 Tasks | `Work Item Type = Task` and `Iteration Path = project\Sprint 1` |
+| Saved by deploy.py | Manual name | Additional conditions |
+|---|---|---|
+| Student Lab - Pending Issues | Pending Issues | `Work Item Type = Issue` and `State = To Do` |
+| Student Lab - My Work | My Work | `Assigned To = @Me` |
+| Student Lab - Completed Issues | Completed Issues | `Work Item Type = Issue` and `State = Done` |
+| Student Lab - High Priority | High Priority | `Priority = 1` |
+| Student Lab - Sprint 1 Tasks | Sprint 1 Tasks | `Work Item Type = Task` and `Iteration Path = project\Student Lab Sprint 1` |
+
+For a different project, replace `project` in the iteration path with the actual project name. The scripted queries use `Team Project = @Project` and `Tags Contains StudentBoardsLabV1`.
 
 **Check your results** — After the login exercise, Completed Issues should include Student Login. Sprint 1 Tasks should include both login tasks. Use **Shared Queries** for team access and **Favorites** for shortcuts.
 
@@ -399,7 +419,7 @@ Run one command at a time from the repository folder after signing in. The defau
 
 **Manual setup** — Remove only the practice items, queries and plan you created, using their IDs or names in the portal. Leave shared sprints unchanged.
 
-**Automated setup** — The cleanup script covers the tagged work items and matching personal queries. Remove the practice delivery plan separately if you no longer need it.
+**Automated setup** — Use the deploying account with permission to delete work items and personal queries. The cleanup script covers the tagged work items and matching personal queries. Remove the practice delivery plan separately if you no longer need it.
 
 Sign in with the account that deployed the lab. Work from the repository folder. If your clone predates the cleanup scripts, run `git pull --ff-only` first.
 
