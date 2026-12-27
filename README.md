@@ -2,7 +2,22 @@
 
 Learn Azure Boards by following **Student Login** from a new requirement to a completed feature. You’ll plan the work, update the board and check the result with a saved query. The Boards exercises work independently of the optional demo.
 
-**Try Student Login locally.** Open [index.html](index.html) from your cloned repository in a browser. Choose **Fill demo details**, change the password and select **Sign in** to check the error. Fill the details again, sign in and then sign out. This browser-only demo uses public sample credentials. Never enter a real password. It has no authentication server and makes no changes to Azure Boards.
+### Run Student Login and Registration
+
+From the cloned repository, run [server.py](server.py) with Python 3. No extra packages are required.
+
+```bash
+python3 server.py
+```
+
+1. Open [the local portal](http://127.0.0.1:8000) and choose **Create student account**.
+2. Enter a sample name, email and password of at least 8 characters. Select **Register**.
+3. Sign in with that password, check the welcome message and sign out.
+4. Try a duplicate email and a wrong password. Both should show errors.
+
+SQLite keeps accounts in memory across refreshes and sign-outs. Press **Ctrl+C** to stop the server and erase registrations. Each start restores the demo account (`student@example.com` / `Sprint1!`). Passwords are stored as salted hashes. Use sample data only. This local exercise has no protected sessions and does not change Azure Boards.
+
+Opening [index.html](index.html) directly supports only the original demo login.
 
 **Start with an existing Azure DevOps project that uses the Basic process.** Choose one setup method, then follow the same exercises.
 
