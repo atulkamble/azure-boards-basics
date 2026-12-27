@@ -8,6 +8,10 @@ Use a project with the **Basic** process and permission to edit work items. The 
 
 ## Choose your setup
 
+### What you will build
+
+Read the diagram from top to bottom. The Epic groups three student features. Each Issue describes one feature, and its Tasks describe the work needed to deliver it.
+
 ```mermaid
 flowchart TD
     E["Epic · Student Management System"] --> L["Issue · Student Login"]
@@ -30,6 +34,29 @@ Choose one path to avoid duplicate work items. Both paths use the same exercises
 [Command reference](#command-reference) · [Troubleshooting](#troubleshooting) · [Cleanup](#clean-up-the-lab)
 
 ## How to run the deployment scripts
+
+### How preview and deployment differ
+
+```mermaid
+flowchart TD
+    A["Sign in and select the project"] --> B["Preview with deploy.py or deploy.sh"]
+    B --> C{"Correct project, team and dates?"}
+    C -->|No| D["Adjust the command options"]
+    D --> B
+    C -->|Yes| E["Run the same command with --apply"]
+    E --> F["Create or reuse three team sprints"]
+    F --> G["Create or reuse nine linked work items"]
+    G --> H["Save missing personal queries"]
+    H --> I["Preview again to verify"]
+```
+
+| Option | Example | Effect |
+|---|---|---|
+| `--org` | `cloudnautic` | Selects the Azure DevOps organization |
+| `--project` | `project` | Selects the existing Basic project |
+| `--team` | `"project Team"` | Selects the team for sprint planning |
+| `--start` | `2027-01-04` | Sets the first day of three consecutive two-week sprints |
+| `--apply` | `bash deploy.sh --apply` | Writes changes to Azure DevOps |
 
 **Default destination** — `cloudnautic` → `project` → `project Team`. The project and team must already exist. If you use another project, follow **Choose another destination** below before running the preview.
 
@@ -108,6 +135,14 @@ python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-
 
 ### Step 5. Verify the deployment
 
+| Where to look | Expected after a fresh deployment |
+|---|---|
+| Backlogs → Epics | 1 Student Management System Epic |
+| Boards → Issues | 3 lab Issues in To Do |
+| Sprints → Taskboard | 2 login Tasks, 2 registration Tasks and 1 dashboard Task across the three sprints |
+| Queries → My Queries | 5 queries starting with Student Lab - |
+| Delivery Plans | Create the plan yourself in [section 6](#6-delivery-plans) |
+
 Run the same preview again without `--apply`. Expect **Reuse** for the sprints and work items and **Keep query** for the saved queries.
 
 - The script creates **Student Lab Sprint 1–3** starting on Monday (today or next Monday), 9 linked work items and 5 personal queries filtered by the tag `StudentBoardsLabV1`. Use these sprint names throughout the exercises below. Skip manual creation of those resources.
@@ -169,6 +204,16 @@ Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issu
 
 ## 3. Sprints
 
+### Can one person finish the login tasks?
+
+| Measure | Calculation | Example |
+|---|---|---|
+| Available capacity | 10 working days × 6 hours | 60 hours |
+| Login tasks | 4 hours for the form + 4 hours for validation | 8 hours |
+| Unallocated capacity | 60 hours − 8 hours | 52 hours |
+
+This example assumes one person owns both Tasks and has no other work or days off. The Issue’s 3 effort points describe relative size. Use Task hours for the capacity calculation.
+
 Open **Boards → Sprints** and select the first lab sprint.
 
 - **Backlog** — Check that Student Login appears in Sprint 1.
@@ -177,6 +222,25 @@ Open **Boards → Sprints** and select the first lab sprint.
 - **Analytics** — Review the burndown chart as remaining work decreases.
 
 ## 4. Boards
+
+### Student Login from start to finish
+
+```mermaid
+flowchart TD
+    A["To Do · Student Login"] --> B["Doing · Build the form and validate credentials"]
+    B --> C{"Do both login checks pass?"}
+    C -->|No| D["Keep the Issue in Doing and fix the failed check"]
+    D --> C
+    C -->|Yes| E["Mark both Tasks Done with zero hours left"]
+    E --> F["Move Student Login to Done"]
+```
+
+| Test case | Expected result |
+|---|---|
+| Registered email and correct password | Student signs in |
+| Registered email and wrong password | An error appears and access is denied |
+
+Use the **sprint Taskboard** for individual Tasks and the **Issues board** for the parent Issue.
 
 Open **Boards → Boards → Issues**. Drag **Student Login** from **To Do** to **Doing**. For this simulation, mark both login Tasks **Done** and set Remaining Work to zero. Assume valid and invalid login checks passed, then move the Issue to **Done**. Move Student Registration to **Doing** to match the example.
 
@@ -204,6 +268,23 @@ This example shows the board after registration work starts. **0/5** on Doing me
 
 ## 6. Delivery Plans
 
+### Example release timeline
+
+```mermaid
+gantt
+    title Student Management System · Sample schedule
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+    section Sprint 1
+    Student Login         :login, 2026-12-28, 14d
+    section Sprint 2
+    Student Registration  :reg, after login, 14d
+    section Sprint 3
+    Student Dashboard     :dash, after reg, 14d
+```
+
+Each bar shows the sprint assigned to an Issue. This example follows the manual setup dates. For a scripted deployment, use the dates printed by your preview.
+
 Open **Boards → Delivery Plans → New plan**.
 
 | Field | Value |
@@ -217,6 +298,15 @@ Open **Boards → Delivery Plans → New plan**.
 Select **Create**. Navigate to your sprint dates and check for one Issue per sprint. If cards are missing, verify the team's selected iterations, sprint dates and each Issue's Iteration Path.
 
 ## 7. Analytics views
+
+| Question | Open | What to check |
+|---|---|---|
+| What should we build next? | Backlogs | Issue order |
+| What is in progress now? | Boards | Cards in Doing |
+| How much work remains this sprint? | Sprints → Taskboard | Remaining Work on Tasks |
+| Which Issues are complete? | Queries | Completed Issues results |
+| When is a feature planned? | Delivery Plans | Issue placement by sprint |
+| How has progress changed? | Analytics views | Historical data for reporting |
 
 Open **Boards → Analytics views → All**. Choose a view for your Power BI report.
 
@@ -271,6 +361,18 @@ Run one command at a time from the repository folder after signing in. The defau
 Sign in with the account that deployed the lab. Work from the repository folder. If your clone predates the cleanup scripts, run `git pull --ff-only` first.
 
 ### 1. Preview cleanup
+
+```mermaid
+flowchart TD
+    A["Preview project-wide matches"] --> B{"Does every ID belong to this lab?"}
+    B -->|No| C["Stop and review the matches"]
+    B -->|Yes| D["Run cleanup with --apply"]
+    D --> E{"Type DELETE?"}
+    E -->|No| F["Cancel without changes"]
+    E -->|Yes| G["Recycle Tasks, then Issues, then the Epic"]
+    G --> H["Delete matching personal queries"]
+    H --> I["Preview again and check for zero matches"]
+```
 
 Use the same organization and project as deployment. Cleanup ignores team boundaries and does not accept `--team` or `--start`.
 
