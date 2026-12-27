@@ -2,7 +2,7 @@
 
 Learn Azure Boards by following **Student Login** from a new requirement to a completed feature. You’ll plan the work, update the board and check the result with a saved query. The Boards exercises work independently of the optional demo.
 
-### Run Student Login and Registration
+### Run Student Login, Registration and Dashboard
 
 From the cloned repository, run [server.py](server.py) with Python 3. No extra packages are required.
 
@@ -12,7 +12,7 @@ python3 server.py
 
 1. Open [the local portal](http://127.0.0.1:8000) and choose **Create student account**.
 2. Enter a sample name, email and password of at least 8 characters. Select **Register**.
-3. Sign in with that password, check the welcome message and sign out.
+3. Sign in to open **Student dashboard**. Verify your name and email. Tick a sprint exercise and check that the progress bar advances. Sign out to clear the profile and checklist. Refreshing also resets the checklist. These checks do not update Azure Boards.
 4. Try a duplicate email and a wrong password. Both should show errors.
 
 SQLite keeps accounts in memory across refreshes and sign-outs. Press **Ctrl+C** to stop the server and erase registrations. Each start restores the demo account (`student@example.com` / `Sprint1!`). Passwords are stored as salted hashes. Use sample data only. This local exercise has no protected sessions and does not change Azure Boards.
