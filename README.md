@@ -6,6 +6,28 @@ Practice planning a **Student Management System** in Azure DevOps. Start with a 
 
 Use a project with the **Basic** process and permission to edit work items. The examples use project `project` and team `project Team`. Substitute your own names. Ask a team administrator for help if sprint settings are unavailable.
 
+## Deploy the lab directly
+
+Use Python 3.9+ and Azure CLI with access to the existing Basic project. The account needs permission to create iterations, manage team iterations, edit work items and save personal queries.
+
+```bash
+git clone https://github.com/atulkamble/azure-boards-basics.git
+cd azure-boards-basics
+az login --allow-no-subscriptions
+bash deploy.sh          # Preview against cloudnautic / project / project Team
+bash deploy.sh --apply  # Create the lab
+```
+
+On Windows use `python deploy.py` and `python deploy.py --apply` after signing in. An existing `AZURE_DEVOPS_EXT_PAT` takes precedence over Azure CLI login. Keep tokens out of source control.
+
+For another project, preview with `python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04`. Repeat with the same arguments and append `--apply` to create resources.
+
+- The script creates **Student Lab Sprint 1–3** starting on Monday (today or next Monday), 9 linked work items and 5 personal queries filtered by the tag `StudentBoardsLabV1`. Use these sprint names throughout the exercises below. Skip manual creation of those resources.
+- Check **Boards → Sprints** for two tasks in the first lab sprint and **Queries → My Queries** for five Student Lab queries. Items start unassigned. Assign one to yourself to populate My Work.
+- Set capacity, backlog order, card states and the Delivery Plan manually. Use the existing Analytics views.
+- Reruns reuse matching sprint dates, tagged items by type and title, and personal queries by name. Existing items are left unchanged. Avoid simultaneous runs or renaming items before rerunning. If interrupted, preview again before applying. Changes are saved individually.
+- Run `python3 -m unittest test_deploy` for an offline simulation of preview, creation, parent links and repeat deployment.
+
 ## 1. Work items
 
 Open **Boards → Work items → New Work Item**. Create the Epic first, then the Issues, then the Tasks. Save each item and note its ID.
