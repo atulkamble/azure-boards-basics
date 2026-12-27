@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 HOST = "127.0.0.1:8000"
+LOCAL_HOSTS = {HOST, "localhost:8000"}
 db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE students (email TEXT PRIMARY KEY, name TEXT, salt BLOB, digest BLOB)")
 
@@ -38,14 +39,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path not in ("/", "/index.html") or self.headers.get("Host") != HOST:
+        if self.path not in ("/", "/index.html") or self.headers.get("Host") not in LOCAL_HOSTS:
             return self.reply(404, {})
         self.reply(200, Path(__file__).with_name("index.html").read_bytes(),
                    "text/html; charset=utf-8")
 
     def do_POST(self):
-        if (self.headers.get("Host") != HOST or
-                self.headers.get("Origin", "http://" + HOST) != "http://" + HOST or
+        origin = "http://" + self.headers.get("Host", "")
+        if (self.headers.get("Host") not in LOCAL_HOSTS or
+                self.headers.get("Origin", origin) != origin or
                 self.headers.get_content_type() != "application/json"):
             return self.reply(403, {"error": "Use the local student portal."})
         try:
@@ -84,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     with HTTPServer(("127.0.0.1", 8000), Handler) as server:
-        print("Open http://" + HOST + "  |  Ctrl+C clears all registrations.")
+        print("Open http://localhost:8000 or http://" + HOST + "  |  Ctrl+C clears all registrations.")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
