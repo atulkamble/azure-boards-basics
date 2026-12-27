@@ -6,20 +6,28 @@ Practice planning a **Student Management System** in Azure DevOps. Start with a 
 
 Use a project with the **Basic** process and permission to edit work items. The examples use project `project` and team `project Team`. Substitute your own names. Ask a team administrator for help if sprint settings are unavailable.
 
-## Command reference
+## Choose your setup
 
-[Setup and sign-in](#how-to-run-the-deployment-scripts) · [Verify deployment](#step-5-verify-the-deployment) · [Practice exercises](#1-work-items) · [Cleanup instructions](#clean-up-the-lab)
+```mermaid
+flowchart TD
+    E["Epic · Student Management System"] --> L["Issue · Student Login"]
+    E --> R["Issue · Student Registration"]
+    E --> D["Issue · Student Dashboard"]
+    L --> A["Task · Create login form"]
+    L --> B["Task · Validate credentials"]
+    R --> C["Task · Create registration form"]
+    R --> F["Task · Save student record"]
+    D --> G["Task · Display student details"]
+```
 
-Run one command at a time from the repository folder after signing in. The defaults target **cloudnautic / project**. Review each preview before using `--apply`.
-
-| Action | macOS or Linux | Windows PowerShell |
+| Path | Start here | Continue with |
 |---|---|---|
-| Preview deployment | `bash deploy.sh` | `python deploy.py` |
-| Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
-| Preview cleanup | `bash delete.sh` | `python delete.py` |
-| Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
+| A · Automated | [Run the scripts](#how-to-run-the-deployment-scripts) to create the sprints, linked work items and queries. | [Backlogs](#2-backlogs) |
+| B · Manual | [Prepare sprints](#manual-setup) and [create work items](#1-work-items) in the portal. No CLI required. | [Backlogs](#2-backlogs) |
 
-**Cleanup searches all teams in the project.** Check the listed IDs before typing `DELETE`. Sprint dates and team iterations stay in place.
+Choose one path to avoid duplicate work items. Both paths use the same exercises, from prioritizing Issues to reviewing reports.
+
+[Command reference](#command-reference) · [Troubleshooting](#troubleshooting) · [Cleanup](#clean-up-the-lab)
 
 ## How to run the deployment scripts
 
@@ -108,9 +116,159 @@ Run the same preview again without `--apply`. Expect **Reuse** for the sprints a
 - Reruns reuse matching sprint dates, tagged items by type and title, and personal queries by name. Existing items are left unchanged. Avoid simultaneous runs or renaming items before rerunning. If interrupted, preview again before applying. Changes are saved individually.
 - Run `python3 -m unittest test_deploy` for an offline simulation of preview, creation, parent links and repeat deployment.
 
+**Next** — Go directly to [Backlogs](#2-backlogs). The next two sections are for manual setup only.
+
+## Manual setup
+
+Use three available team sprints or ask your team administrator to create them. In a shared project, use dedicated lab sprints to avoid changing another team's schedule.
+
+Open **Boards → Sprints**, select **Sprint 1 → Set dates** and enter the dates. Repeat for the other sprints. Use these sample dates or start with your next Monday.
+
+| Sprint | Start | End | Expected result |
+|---|---|---|---|
+| Sprint 1 | 28 Dec 2026 | 10 Jan 2027 | Students can sign in |
+| Sprint 2 | 11 Jan 2027 | 24 Jan 2027 | New students can register |
+| Sprint 3 | 25 Jan 2027 | 7 Feb 2027 | Students can view their details |
+
+## 1. Work items
+
+Open **Boards → Work items → New Work Item**. Create the Epic first, then the Issues, then the Tasks. Save each item and note its ID.
+
+
+Follow the [hierarchy diagram](#choose-your-setup) above.
+
+For each child, select **Add link → Existing item → Parent**, enter the parent ID and save. For example, link **Create login form** to **Student Login**.
+
+### Fields to fill in
+
+| Field | Example | What it tells the team |
+|---|---|---|
+| Title | Student Login | What to build |
+| Description | Students can sign in with email and password. Invalid credentials show an error. | How to check the result |
+| Assigned To | Your name | Who owns the work |
+| State | To Do | Current progress |
+| Area Path | `project` | Which team area owns it |
+| Iteration Path | `project\Sprint 1` | When to work on it |
+| Priority | 1 | Importance, with 1 highest |
+| Tags | Frontend, Login | How to group related items |
+| Parent link | Student Management System | Which larger item contains this Issue |
+| Effort on an Issue | 3 points | Relative size |
+| Remaining Work on a Task | 4 hours | Time still needed |
+
+## 2. Backlogs
+
+**Both paths resume here.** For automated setup, read Sprint 1 as **Student Lab Sprint 1**, and likewise for Sprints 2 and 3. Assign Student Login to yourself so it appears in My Work.
+
+Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issues into this order. Verify that each Issue and its Tasks share the same sprint.
+
+| Order | Issue | Priority | Effort | Sprint |
+|---|---|---|---|---|
+| 1 | Student Login | 1 | 3 | Sprint 1 |
+| 2 | Student Registration | 1 | 5 | Sprint 2 |
+| 3 | Student Dashboard | 2 | 5 | Sprint 3 |
+
+## 3. Sprints
+
+Open **Boards → Sprints** and select the first lab sprint.
+
+- **Backlog** — Check that Student Login appears in Sprint 1.
+- **Capacity** — Select your name, choose Development and enter 6 hours per day. Ten working days with no days off give 60 hours.
+- **Taskboard** — Move Create login form to Doing. Update Remaining Work as you progress.
+- **Analytics** — Review the burndown chart as remaining work decreases.
+
+## 4. Boards
+
+Open **Boards → Boards → Issues**. Drag **Student Login** from **To Do** to **Doing**. For this simulation, mark both login Tasks **Done** and set Remaining Work to zero. Assume valid and invalid login checks passed, then move the Issue to **Done**. Move Student Registration to **Doing** to match the example.
+
+| To Do | Doing | Done |
+|---|---|---|
+| Student Dashboard | Student Registration | Student Login |
+
+This example shows the board after registration work starts. **0/5** on Doing means zero cards against a work-in-progress limit of five.
+
+## 5. Queries
+
+**Automated setup** — Open **Boards → Queries → My Queries** and run the five saved queries beginning with **Student Lab -**. They already filter by the lab tag and use the deployed sprint names.
+
+**Manual setup** — Open **Boards → Queries → New query**. Choose **Flat list of work items**. Keep `Team Project = @Project`. Add the conditions below with **And**. Run and save each query separately under **My Queries**.
+
+| Save as | Conditions |
+|---|---|
+| Pending Issues | `Work Item Type = Issue` and `State = To Do` |
+| My Work | `Assigned To = @Me` |
+| Completed Issues | `Work Item Type = Issue` and `State = Done` |
+| High Priority | `Priority = 1` |
+| Sprint 1 Tasks | `Work Item Type = Task` and `Iteration Path = project\Sprint 1` |
+
+**Check your results** — After the login exercise, Completed Issues should include Student Login. Sprint 1 Tasks should include both login tasks. Use **Shared Queries** for team access and **Favorites** for shortcuts.
+
+## 6. Delivery Plans
+
+Open **Boards → Delivery Plans → New plan**.
+
+| Field | Value |
+|---|---|
+| Name | Student Application Release Plan |
+| Description | Track login, registration and dashboard delivery |
+| Project | project |
+| Team | project Team |
+| Backlog level | Issues |
+
+Select **Create**. Navigate to your sprint dates and check for one Issue per sprint. If cards are missing, verify the team's selected iterations, sprint dates and each Issue's Iteration Path.
+
+## 7. Analytics views
+
+Open **Boards → Analytics views → All**. Choose a view for your Power BI report.
+
+| View | Question |
+|---|---|
+| Issues – Today | Which Issues are open? |
+| Tasks – Today | Who owns each Task? |
+| Issues – Last 30 days | How did Issue states change? |
+| Work Items – All history by month | How has the workload changed over time? |
+
+Useful report fields include Work Item ID, Title, State, Assigned To, Priority, Iteration Path, Created Date and Changed Date.
+
+## Quick revision
+
+- **Epic → Issue → Task** groups a goal, a requirement and an action.
+- **Backlog** gives the work order. **Board** shows progress. **Sprint** sets the time window.
+- **Effort** compares Issue sizes. **Capacity** and **Remaining Work** help plan time.
+- **Queries** find matching items. **Delivery Plans** show the schedule. **Analytics views** supply reporting data.
+- **Empty board?** Clear filters, check the selected team and Area Path, and look for Tasks on the sprint Taskboard.
+- **GitHub integration** — With a connected repository, include `AB#123` in a commit message to link work item 123. Replace 123 with your actual ID. The reference alone does not move the card to Doing.
+
+[Microsoft Learn · Azure Boards](https://learn.microsoft.com/en-us/azure/devops/boards/) · [Process comparison](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process) · [Delivery Plans](https://learn.microsoft.com/en-us/azure/devops/boards/plans/review-team-plans)
+
+## Command reference
+
+Run one command at a time from the repository folder after signing in. The defaults target **cloudnautic / project**. Review each preview before using `--apply`.
+
+| Action | macOS or Linux | Windows PowerShell |
+|---|---|---|
+| Preview deployment | `bash deploy.sh` | `python deploy.py` |
+| Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
+| Preview cleanup | `bash delete.sh` | `python delete.py` |
+| Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
+
+**Cleanup searches all teams in the project.** Check the listed IDs before typing `DELETE`. Sprint dates and team iterations stay in place.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Cannot find deploy.sh or deploy.py | Run the command from the folder containing README.md and both scripts. |
+| 401 or 403 | Check the active account, any token override and project permissions. |
+| 404 | Check organization, project and team names. Pass the organization name without the URL. |
+| Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
+
 ## Clean up the lab
 
-After the exercises, sign in with the account that deployed the lab. Work from the repository folder. If your clone predates the cleanup scripts, run `git pull --ff-only` first.
+**Manual setup** — Remove only the practice items, queries and plan you created, using their IDs or names in the portal. Leave shared sprints unchanged.
+
+**Automated setup** — The cleanup script covers the tagged work items and matching personal queries. Remove the practice delivery plan separately if you no longer need it.
+
+Sign in with the account that deployed the lab. Work from the repository folder. If your clone predates the cleanup scripts, run `git pull --ff-only` first.
 
 ### 1. Preview cleanup
 
@@ -140,133 +298,3 @@ Work items must have the exact `StudentBoardsLabV1` tag and original type and ti
 Repeat the preview without `--apply`. Expect `0 work items, 0 queries. Sprints retained.` after a complete cleanup. If interrupted, earlier deletions still apply. Review the remaining matches before retrying. To recover work items, open **Boards → Work items → Recycle Bin**.
 
 Run `python3 -m unittest test_delete test_deploy` to simulate both workflows offline. On Windows use `python` instead of `python3`.
-
-### Troubleshooting
-
-| Symptom | What to check |
-|---|---|
-| Cannot find deploy.sh or deploy.py | Run the command from the folder containing README.md and both scripts. |
-| 401 or 403 | Check the active account, any token override and project permissions. |
-| 404 | Check organization, project and team names. Pass the organization name without the URL. |
-| Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
-
-## 1. Work items
-
-Open **Boards → Work items → New Work Item**. Create the Epic first, then the Issues, then the Tasks. Save each item and note its ID.
-
-```mermaid
-flowchart TD
-    E["Epic · Student Management System"] --> L["Issue · Student Login"]
-    E --> R["Issue · Student Registration"]
-    E --> D["Issue · Student Dashboard"]
-    L --> A["Task · Create login form"]
-    L --> B["Task · Validate credentials"]
-    R --> C["Task · Create registration form"]
-    R --> F["Task · Save student record"]
-    D --> G["Task · Display student details"]
-```
-
-For each child, select **Add link → Existing item → Parent**, enter the parent ID and save. For example, link **Create login form** to **Student Login**.
-
-### Fields to fill in
-
-| Field | Example | What it tells the team |
-|---|---|---|
-| Title | Student Login | What to build |
-| Description | Students can sign in with email and password. Invalid credentials show an error. | How to check the result |
-| Assigned To | Your name | Who owns the work |
-| State | To Do | Current progress |
-| Area Path | `project` | Which team area owns it |
-| Iteration Path | `project\Sprint 1` | When to work on it |
-| Priority | 1 | Importance, with 1 highest |
-| Tags | Frontend, Login | How to group related items |
-| Parent link | Student Management System | Which larger item contains this Issue |
-| Effort on an Issue | 3 points | Relative size |
-| Remaining Work on a Task | 4 hours | Time still needed |
-
-## 2. Backlogs
-
-Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issues into this order. Assign each Issue and its Tasks to the same sprint.
-
-| Order | Issue | Priority | Effort | Sprint |
-|---|---|---|---|---|
-| 1 | Student Login | 1 | 3 | Sprint 1 |
-| 2 | Student Registration | 1 | 5 | Sprint 2 |
-| 3 | Student Dashboard | 2 | 5 | Sprint 3 |
-
-## 3. Sprints
-
-Open **Boards → Sprints**, select **Sprint 1 → Set dates** and enter the dates. Repeat for the other sprints. Use these sample dates or start with your next Monday.
-
-| Sprint | Start | End | Expected result |
-|---|---|---|---|
-| Sprint 1 | 28 Dec 2026 | 10 Jan 2027 | Students can sign in |
-| Sprint 2 | 11 Jan 2027 | 24 Jan 2027 | New students can register |
-| Sprint 3 | 25 Jan 2027 | 7 Feb 2027 | Students can view their details |
-
-- **Backlog** — Check that Student Login appears in Sprint 1.
-- **Capacity** — Select your name, choose Development and enter 6 hours per day. Ten working days with no days off give 60 hours.
-- **Taskboard** — Move Create login form to Doing. Update Remaining Work as you progress.
-- **Analytics** — Review the burndown chart as remaining work decreases.
-
-## 4. Boards
-
-Open **Boards → Boards → Issues**. Drag **Student Login** from **To Do** to **Doing**. Once both login tasks are complete, test a valid and an invalid login before moving the Issue to **Done**.
-
-| To Do | Doing | Done |
-|---|---|---|
-| Student Dashboard | Student Registration | Student Login |
-
-This example shows the board after registration work starts. **0/5** on Doing means zero cards against a work-in-progress limit of five.
-
-## 5. Queries
-
-Open **Boards → Queries → New query**. Choose **Flat list of work items**. Keep `Team Project = @Project`. Add the conditions below with **And**. Run and save each query separately under **My Queries**.
-
-| Save as | Conditions |
-|---|---|
-| Pending Issues | `Work Item Type = Issue` and `State = To Do` |
-| My Work | `Assigned To = @Me` |
-| Completed Issues | `Work Item Type = Issue` and `State = Done` |
-| High Priority | `Priority = 1` |
-| Sprint 1 Tasks | `Work Item Type = Task` and `Iteration Path = project\Sprint 1` |
-
-**Check your results** — After the login exercise, Completed Issues should include Student Login. Sprint 1 Tasks should include both login tasks. Use **Shared Queries** for team access and **Favorites** for shortcuts.
-
-## 6. Delivery Plans
-
-Open **Boards → Delivery Plans → New plan**.
-
-| Field | Value |
-|---|---|
-| Name | Student Application Release Plan |
-| Description | Track login, registration and dashboard delivery |
-| Project | project |
-| Team | project Team |
-| Backlog level | Issues |
-
-Select **Create**. Navigate to the sample dates and check for one Issue per sprint. If cards are missing, verify the team's selected iterations, sprint dates and each Issue's Iteration Path.
-
-## 7. Analytics views
-
-Open **Boards → Analytics views → All**. Choose a view for your Power BI report.
-
-| View | Question |
-|---|---|
-| Issues – Today | Which Issues are open? |
-| Tasks – Today | Who owns each Task? |
-| Issues – Last 30 days | How did Issue states change? |
-| Work Items – All history by month | How has the workload changed over time? |
-
-Useful report fields include Work Item ID, Title, State, Assigned To, Priority, Iteration Path, Created Date and Changed Date.
-
-## Quick revision
-
-- **Epic → Issue → Task** groups a goal, a requirement and an action.
-- **Backlog** gives the work order. **Board** shows progress. **Sprint** sets the time window.
-- **Effort** compares Issue sizes. **Capacity** and **Remaining Work** help plan time.
-- **Queries** find matching items. **Delivery Plans** show the schedule. **Analytics views** supply reporting data.
-- **Empty board?** Clear filters, check the selected team and Area Path, and look for Tasks on the sprint Taskboard.
-- **GitHub integration** — With a connected repository, include `AB#123` in a commit message to link work item 123. Replace 123 with your actual ID. The reference alone does not move the card to Doing.
-
-[Microsoft Learn · Azure Boards](https://learn.microsoft.com/en-us/azure/devops/boards/) · [Process comparison](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process) · [Delivery Plans](https://learn.microsoft.com/en-us/azure/devops/boards/plans/review-team-plans)
