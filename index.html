@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
 <title>Student login · Azure Boards Lab</title>
 <style>
 * {box-sizing:border-box}
@@ -25,7 +25,7 @@ button:hover {background:#0c409f}
 :focus-visible {outline:3px solid #568ff6;outline-offset:3px}
 .field {position:relative}
 #password {padding-right:76px}
-#toggle,#fill {background:transparent;color:#124fac;width:auto;padding:6px;margin:0;font-size:14px}
+#toggle,#fill,#switch {background:transparent;color:#124fac;width:auto;padding:6px;margin:0;font-size:14px}
 #toggle {position:absolute;right:8px;top:8px}
 #fill {text-decoration:underline;padding-left:0}
 .demo {margin-top:24px;padding:14px 18px;background:#eff6ff;border-radius:12px;font-size:14px;overflow-wrap:anywhere}
@@ -67,22 +67,28 @@ button:hover {background:#0c409f}
       <circle cx="277" cy="208" r="43" fill="#72e3dc"/>
       <path d="M257 209l13 13 27-30" stroke="#103768" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <div class="caption"><small>SPRINT 01</small><h2>Student portal</h2></div>
+    <div class="caption"><small>SPRINTS 01 &amp; 02</small><h2>Student portal</h2></div>
   </aside>
   <section>
     <form id="login" autocomplete="off">
-      <h1>Student login</h1>
-      <p>Use the demo account below to sign in.</p>
+      <h1 id="title">Student login</h1>
+      <div id="notice" role="status"></div>
+      <p id="hint">Use the demo account below to sign in.</p>
+      <div id="profile" hidden>
+        <label for="name">Full name</label>
+        <input id="name" maxlength="80" disabled required>
+      </div>
       <label for="email">Email address</label>
-      <input id="email" type="email" placeholder="student@example.com" required>
+      <input id="email" type="email" maxlength="254" placeholder="student@example.com" required>
       <label for="password">Password</label>
       <div class="field">
-        <input id="password" type="password" autocomplete="new-password" required>
+        <input id="password" type="password" maxlength="128" autocomplete="new-password" required>
         <button id="toggle" type="button" aria-controls="password">Show</button>
       </div>
       <div role="alert" id="error"></div>
-      <button type="submit">Sign in</button>
-      <div class="demo">
+      <button id="submit" type="submit">Sign in</button>
+      <button id="switch" type="button" hidden>Create student account</button>
+      <div class="demo" id="demo">
         <strong>Classroom demo</strong> · Use sample details only.<br>
         Email: student@example.com<br>Password: Sprint1!<br>
         <button type="button" id="fill">Fill demo details</button>
@@ -113,18 +119,76 @@ get('fill').onclick = () => {
   error.textContent = '';
   showPassword(false);
 };
-form.onsubmit = event => {
+const offline = location.protocol === 'file:';
+let registering = false;
+function mode(create) {
+  registering = create;
+  form.reset();
+  showPassword(false);
+  error.textContent = get('notice').textContent = '';
+  get('profile').hidden = get('name').disabled = !create;
+  get('demo').hidden = create;
+  get('title').textContent = create ? 'Student registration' : 'Student login';
+  get('hint').textContent = create
+    ? 'Use sample details only. Accounts reset when the server stops.'
+    : 'Sign in with your registered email or the demo account.';
+  get('switch').textContent = create ? 'Back to sign in' : 'Create student account';
+  get('submit').textContent = create ? 'Register' : 'Sign in';
+  password.minLength = create ? 8 : 1;
+  password.placeholder = create ? 'At least 8 characters' : '';
+}
+if (!offline) {
+  mode(false);
+  get('switch').hidden = false;
+} else {
+  get('hint').textContent = 'Demo login only. For registration, run python3 server.py and open http://127.0.0.1:8000.';
+}
+get('switch').onclick = () => {
+  mode(!registering);
+  (registering ? get('name') : email).focus();
+};
+form.onsubmit = async event => {
   event.preventDefault();
-  if (email.value.toLowerCase() !== 'student@example.com' || password.value !== 'Sprint1!') {
-    error.textContent = 'Incorrect email or password. Check the demo details and try again.';
-    password.select();
+  if (get('submit').disabled) return;
+  error.textContent = get('notice').textContent = '';
+  const data = {email: email.value.toLowerCase(), password: password.value, name: get('name').value};
+  const controls = Array.from(form.elements).filter(item => !item.disabled);
+  controls.forEach(item => item.disabled = true);
+  let result;
+  try {
+    if (offline) {
+      result = data.email === 'student@example.com' && data.password === 'Sprint1!'
+        ? {name: 'student'} : {error: 'Incorrect email or password.'};
+    } else {
+      const response = await fetch(registering ? '/register' : '/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+      });
+      result = await response.json();
+      if (!response.ok && !result.error) throw new Error();
+    }
+  } catch {
+    result = {error: 'Cannot reach the portal. Check that python3 server.py is running.'};
+  } finally {
+    controls.forEach(item => item.disabled = false);
+  }
+  if (result.error) {
+    error.textContent = result.error;
+    return;
+  }
+  if (registering) {
+    mode(false);
+    email.value = data.email;
+    get('notice').textContent = 'Account created. Enter your password to sign in.';
+    password.focus();
     return;
   }
   form.reset();
   showPassword(false);
   form.hidden = true;
   get('success').hidden = false;
-  get('success').querySelector('h1').focus();
+  const heading = get('success').querySelector('h1');
+  heading.textContent = 'Welcome, ' + result.name + '!';
+  heading.focus();
 };
 get('logout').onclick = () => {
   get('success').hidden = true;
