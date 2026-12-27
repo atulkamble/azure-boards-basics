@@ -33,9 +33,10 @@ def api_client(org, project):
     if pat:
         auth = "Basic " + base64.b64encode((":" + pat).encode()).decode()
 
-    def invoke_wit(path, body, method):
+    def invoke_api(path, body, method):
         endpoint, _, query = path.partition("?")
-        resource, _, key = endpoint[len("_apis/wit/"):].partition("/")
+        _, area, rest = endpoint.split("/", 2)
+        resource, _, key = rest.partition("/")
         route = ["project=" + project]
         if resource == "workitems" and key.startswith("$"):
             # The create route already contains the literal $ before {type}.
@@ -45,10 +46,10 @@ def api_client(org, project):
             route.extend(["structureGroup=" + group, "path=" + unquote(child)])
         elif key:
             param = {"queries": "query", "classificationnodes": "structureGroup",
-                     "workitems": "id"}[resource]
+                     "plans": "id", "workitems": "id"}[resource]
             route.append(param + "=" + unquote(key))
         cmd = ["az", "devops", "invoke", "--org", "https://dev.azure.com/" + segment(org),
-               "--detect", "false", "--area", "wit", "--resource", resource,
+               "--detect", "false", "--area", area, "--resource", resource,
                "--route-parameters", *route, "--api-version", "7.1",
                "--http-method", method or ("POST" if body is not None else "GET"),
                "--output", "json"]
@@ -88,10 +89,25 @@ def api_client(org, project):
                                   "-o", "none"], check=True)
             return None
 
+        if not pat and path.startswith("_apis/wit/workitems") and body is None:
+            # Use the dedicated commands so CLI routing cannot select the create template.
+            options = ["--org", "https://dev.azure.com/" + segment(org), "--detect", "false"]
+            cmd = ["az", "boards", "work-item"]
+            if path.startswith("_apis/wit/workitems?ids="):
+                ids = path.split("=", 1)[1].split(",")
+                return {"value": [request("_apis/wit/workitems/" + str(int(i))) for i in ids]}
+            item_id = str(int(path.partition("?")[0].split("/")[-1]))
+            if method == "DELETE":
+                subprocess.run(cmd + ["delete", "--project", project, "--id", item_id, "--yes", *options],
+                               check=True)
+                return None
+            return json.loads(subprocess.check_output(
+                cmd + ["show", "--id", item_id, *options, "-o", "json"], text=True))
+
         if not pat:
-            if not path.startswith("_apis/wit/"):
+            if not path.startswith(("_apis/wit/", "_apis/work/plans")):
                 raise ValueError("Unsupported API path: " + path)
-            return invoke_wit(path, body, method)
+            return invoke_api(path, body, method)
 
         url = base + "/" + path
         url += ("&" if "?" in path else "?") + "api-version=7.1"
