@@ -9,7 +9,105 @@ Learn Azure Boards by following **Student Login** from a new requirement to a co
 | [A. Run the scripts](#scripted-setup) | Create the sprints, work items and queries from your terminal. |
 | [B. Use the portal](#manual-setup) | Create each item yourself in Azure Boards. No command line needed. |
 
+**Quick commands** · [Create All](#create-all) · [Delete All](#delete-all)
+
 Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#practice-in-azure-boards) · [Find a command](#command-reference) · [Fix a problem](#troubleshooting) · [Clean up](#clean-up-the-lab)
+
+## Create All
+
+Run from the cloned repository after [installing the tools and signing in](#1-get-the-scripts-and-sign-in). These examples use **cloudnautic → project → project Team**. For another destination, keep the same [custom flags](#2-preview-before-you-apply) throughout.
+
+**1. Update and preview** on macOS or Linux. Check the project, team, dates and plan name.
+
+```bash
+git pull --ff-only origin main &&
+bash deploy.sh &&
+python3 lab.py plan
+```
+
+**2. Create and verify** after reviewing both previews. The sequence stops if a command fails.
+
+```bash
+bash deploy.sh --apply &&
+python3 lab.py plan --apply &&
+bash verify.sh --check-plan
+```
+
+Expect **3 team sprints, 1 Epic, 3 Issues, 5 Tasks, 5 personal queries and 1 Delivery Plan**. The final check should print `Lab checks passed`. If existing lab sprints have no dates, add the original start date to both deployment commands, for example `bash deploy.sh --start 2026-12-28 --apply`.
+
+<details>
+<summary>Windows PowerShell · Create All</summary>
+
+Preview first.
+
+```powershell
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) { python deploy.py }
+if ($LASTEXITCODE -eq 0) { python lab.py plan }
+```
+
+After a successful preview, run the following block.
+
+```powershell
+python deploy.py --apply
+if ($LASTEXITCODE -eq 0) { python lab.py plan --apply }
+if ($LASTEXITCODE -eq 0) { python lab.py verify --check-plan }
+```
+
+</details>
+
+Assignments and state changes are [optional classroom exercises](#4-optional-classroom-demonstration). Custom Analytics views are [configured in the portal](#7-analytics-views).
+
+## Delete All
+
+This removes the matching scripted Delivery Plan, recycles matching lab work items across the project and deletes matching queries under the signed-in user’s **My Queries**. It **retains all sprints**, team iteration selections, Analytics views, shared queries and the Azure DevOps project. Save any customizations you need before cleanup.
+
+**1. Preview both selections** using the same account as deployment. Check the IDs against your lab. An unchanged full lab has one plan, nine work items and five personal queries.
+
+```bash
+python3 lab.py remove-plan &&
+bash delete.sh
+```
+
+**2. Remove the plan.** Run this command alone and enter the displayed plan ID when prompted. Skip it if there is no matching plan.
+
+```bash
+python3 lab.py remove-plan --apply
+```
+
+**3. Remove work items and personal queries.** Run this command separately. Type `DELETE` only if the selection is correct. This command applies project-wide, even when the plan belongs to one team.
+
+```bash
+bash delete.sh --apply
+```
+
+**4. Verify cleanup.** Repeat the two previews. Expect `No matching lab delivery plan` and `0 work items, 0 queries. Sprints retained.` See [cleanup details](#clean-up-the-lab) for exclusions and recovery.
+
+<details>
+<summary>Windows PowerShell · Delete All</summary>
+
+Run each line separately. Review both previews before running either removal command.
+
+```powershell
+python lab.py remove-plan
+python delete.py
+```
+
+Remove the plan first and confirm its ID.
+
+```powershell
+python lab.py remove-plan --apply
+```
+
+Then confirm work item and query cleanup with `DELETE`.
+
+```powershell
+python delete.py --apply
+```
+
+Repeat both preview commands to verify cleanup.
+
+</details>
 
 ## Existing lab
 
