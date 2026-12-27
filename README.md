@@ -109,7 +109,7 @@ flowchart TD
     H --> I["Preview again to verify"]
 ```
 
-A fresh deployment starts on the next Monday, or today if it’s Monday, unless you specify `--start`. Subsequent runs reuse existing lab dates. Items are matched by type, title and the `StudentBoardsLabV1` tag. Queries are matched by name. Existing records are left unchanged.
+A fresh deployment starts on the next Monday, or today if it’s Monday, unless you specify `--start`. Subsequent runs reuse existing lab dates. Items are matched by type, title and the `StudentBoardsLabV1` tag. Queries are matched by name. The script keeps existing work items and fills missing sprint dates when it has a start date. If all lab sprints are undated, supply the original date, for example `bash deploy.sh --start 2026-12-28`. Review the preview and repeat with `--apply`. Conflicting dates stop deployment.
 
 Run one deployment at a time. Changes are saved individually. If interrupted, preview again before applying. Renaming an item or removing the tag can cause a new item to be created.
 
@@ -124,12 +124,54 @@ Open Azure Boards and compare your project with this list.
 | Backlogs → Epics | 1 Student Management System Epic |
 | Boards → Issues | 3 lab Issues in To Do |
 | Sprints → Taskboard | 2 login Tasks, 2 registration Tasks and 1 dashboard Task across the three sprints |
-| Queries → My Queries | 5 queries starting with Student Lab - |
-| Delivery Plans | Create the plan yourself in [Delivery Plans](#6-delivery-plans) |
+| Queries → All → My Queries | 5 queries starting with Student Lab - |
+| Delivery Plans | Optional automated or manual [Delivery Plan](#6-delivery-plans) |
 
 Run the preview again. Expect **Reuse** for existing sprints and work items and **Keep query** for saved queries. The script leaves assignments, capacity and board updates to you.
 
 **Continue to [Practice in Azure Boards](#practice-in-azure-boards).** Skip manual setup to avoid duplicates.
+
+### 4. Verify your existing deployment
+
+From the repository root, use Python 3 and the Azure DevOps CLI extension. On Windows replace `python3` with `python`. Keep the same account throughout. For CLI authentication, unset any stale `AZURE_DEVOPS_EXT_PAT` first.
+
+```bash
+bash verify.sh
+```
+
+The equivalent command is `python3 lab.py verify`. All lab commands accept `--org`, `--project` and `--team`. Use the organization name alone. Verification reads the project and returns a nonzero exit code for missing items, broken parent links, incorrect iteration paths, invalid dates, unselected sprints or missing tagged personal queries.
+
+| Where to look | Expected result |
+|---|---|
+| Boards → Issues | Three cards. Epic and Tasks appear at other levels. |
+| Sprints → sprint selector | Choose **Student Lab Sprint 1**, not the default **Sprint 1**. Check all three consecutive 14-day periods. |
+| Queries → All → My Queries | Five Student Lab queries. Star each one to display it under Favorites. |
+| Delivery Plans | Optional. Run the plan command below to add the timeline. |
+
+### 5. Optional classroom demonstration
+
+Skip this section if you want to move the cards manually during practice. Use a project member’s sign-in email. Each first command previews changes. Run its apply command only after checking the output.
+
+```bash
+python3 lab.py demo --assign student@example.com
+python3 lab.py demo --assign student@example.com --apply
+```
+
+| Issue | Target state | Sprint |
+|---|---|---|
+| Student Login | Doing | 1 |
+| Student Registration | Done | 2 |
+| Student Dashboard | To Do | 3 |
+
+The demo assigns the three tagged Issues across the project. It leaves Tasks and the Epic unchanged, so a Done Issue may still have open Tasks. It stops if another owner or a conflicting state is found. It does not reset progress. My Work shows these Issues only for the assigned account.
+
+```bash
+python3 lab.py plan
+python3 lab.py plan --apply
+bash verify.sh --check-plan
+```
+
+The plan uses the selected team’s Issues backlog and a **StudentBoardsLabV1** tag filter. It requires plan creation permission. A matching lab plan is reused. A conflicting plan with the same name stops the command. Verification checks the plan name, description marker and team backlog mapping. It does not validate the rendered timeline.
 
 ## Manual setup
 
@@ -252,7 +294,7 @@ flowchart TD
 
 A **saved query** stores filters. Run it again after moving a card to see the latest results.
 
-- **Scripted setup** — Open **Boards → Queries → My Queries**. Run the five queries in the first column. Each filters by project and the `StudentBoardsLabV1` tag.
+- **Scripted setup** — Open **Boards → Queries → All → My Queries**. Run the five queries in the first column. Each filters by project and the `StudentBoardsLabV1` tag.
 - **Manual setup** — Choose **New query → Flat list of work items**. Start each query with `Team Project = @Project` and `Tags Contains StudentManual`. Add the conditions below using **And** and save under **My Queries** with the name in the second column.
 
 | Saved by deploy.py | Manual name | Additional conditions |
@@ -271,7 +313,7 @@ Open **Sprints → Analytics**. The **burndown chart** tracks remaining work ove
 
 ### 6. Delivery Plans
 
-A **Delivery Plan** shows when features are scheduled. In **Boards → Delivery Plans → New plan**, enter these values and select **Create**.
+If you used the plan command, open **Student Application Release Plan** and skip manual creation. A **Delivery Plan** shows when features are scheduled. In **Boards → Delivery Plans → New plan**, enter these values and select **Create**.
 
 | Field | Value |
 |---|---|
@@ -307,6 +349,8 @@ Open **Boards → Analytics views → All**. Choose a view based on the question
 | Issues – Last 30 days | How did Issue states change? |
 | Work Items – All history by month | How has the workload changed over time? |
 
+**Create a custom view in the portal** — Choose **New view**, name it **Student Lab Progress**, select a private view, choose the project team and filter by the lab iteration paths or the lab tag where supported. Include Issues and Tasks. Select **Current only** for a snapshot or daily history for a trend, verify the preview and save. These Power BI views are separate from saved queries. The scripts leave analytics views and Favorites unchanged.
+
 For a simple report, start with **ID**, **Title**, **State**, **Assigned To** and **Iteration Path**.
 
 ## Quick revision
@@ -335,7 +379,7 @@ Run these commands from the repository folder. These examples target **cloudnaut
 | Preview cleanup | `bash delete.sh` | `python delete.py` |
 | Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
 
-For an offline simulation of both scripts, run `python3 -m unittest test_deploy test_delete` on macOS or Linux, or `python -m unittest test_deploy test_delete` on Windows.
+For an offline simulation of both scripts, run `python3 -m unittest test_deploy test_delete test_lab` on macOS or Linux, or `python -m unittest test_deploy test_delete test_lab` on Windows.
 
 ## Troubleshooting
 
@@ -357,6 +401,15 @@ For an offline simulation of both scripts, run `python3 -m unittest test_deploy 
 **Scripted setup** — Sign in with the deploying account. You need permission to delete work items and personal queries. Save copies of any queries you modified.
 
 > **Cleanup searches the entire project, across all teams.** Another user’s matching items can appear. Check every ID before confirming.
+
+### Optional delivery plan cleanup
+
+```bash
+python3 lab.py remove-plan
+python3 lab.py remove-plan --apply
+```
+
+Use the same team and project as creation. Confirm with the displayed plan ID. This deletes the entire matching lab plan, including any personalizations. Review its contents first. Manually created plans without the lab marker are excluded. Delete custom analytics views separately in the portal if needed.
 
 ### Preview the selection
 
