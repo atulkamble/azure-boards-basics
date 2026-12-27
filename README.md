@@ -1,6 +1,8 @@
 # Azure Boards Basics
 
-Learn Azure Boards by following **Student Login** from a new requirement to a completed feature. You’ll plan the work, update the board and check the result with a saved query. The lab simulates development. You won’t need to build a working application.
+Learn Azure Boards by following **Student Login** from a new requirement to a completed feature. You’ll plan the work, update the board and check the result with a saved query. The Boards exercises work independently of the optional demo.
+
+**Try Student Login locally.** Open [index.html](index.html) from your cloned repository in a browser. Choose **Fill demo details**, change the password and select **Sign in** to check the error. Fill the details again, sign in and then sign out. This browser-only demo uses public sample credentials. Never enter a real password. It has no authentication server and makes no changes to Azure Boards.
 
 **Start with an existing Azure DevOps project that uses the Basic process.** Choose one setup method, then follow the same exercises.
 
