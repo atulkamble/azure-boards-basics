@@ -33,7 +33,7 @@ python3 lab.py plan --apply &&
 bash verify.sh --check-plan
 ```
 
-Expect **3 team sprints, 1 Epic, 3 Issues, 5 Tasks, 5 personal queries and 1 Delivery Plan**. The final check should print `Lab checks passed`. If existing lab sprints have no dates, add the original start date to both deployment commands, for example `bash deploy.sh --start 2026-12-28 --apply`.
+Expect **3 team sprints, 1 Epic, 3 Issues, 5 Tasks, 5 personal queries and 1 Delivery Plan**. The final check should print `Lab checks passed`. If all lab sprints are undated, the script uses the first Monday on or after today. Preview shows `Set missing dates`. Only `--apply` writes dates. To pin the schedule, use the same `--start` in preview and apply, for example `bash deploy.sh --start 2026-12-28` and `bash deploy.sh --start 2026-12-28 --apply`.
 
 <details>
 <summary>Windows PowerShell · Create All</summary>
@@ -232,7 +232,7 @@ flowchart TD
     H --> I["Run lab.py verify"]
 ```
 
-A fresh deployment starts on the next Monday, or today if it’s Monday, unless you specify `--start`. Subsequent runs reuse existing lab dates. Items are matched by type, title and the `StudentBoardsLabV1` tag. Queries are matched by name. The script keeps existing work items and fills missing sprint dates when it has a start date. If all lab sprints are undated, supply the original date, for example `bash deploy.sh --start 2026-12-28`. Review the preview and repeat with `--apply`. Conflicting dates stop deployment.
+A fresh deployment starts on the next Monday, or today if it’s Monday, unless you specify `--start`. Subsequent runs reuse existing lab dates. Items are matched by type, title and the `StudentBoardsLabV1` tag. Queries are matched by name. The script keeps existing work items and fills missing sprint dates when it has a start date. If all lab sprints are undated, the fresh deployment rule applies. To restore an earlier schedule, specify the original date, for example `bash deploy.sh --start 2026-12-28`. Review the preview and repeat with `--apply`. Conflicting dates stop deployment.
 
 Run one deployment at a time. Changes are saved individually. If interrupted, preview again before applying. Renaming an item or removing the tag can cause a new item to be created.
 
@@ -556,7 +556,7 @@ For offline tests, run `python3 -m unittest test_deploy test_delete test_lab` on
 | Cannot find deploy.sh or deploy.py | Run the command from the folder containing README.md and both scripts. |
 | 401 or 403 | Check the active account, any token override and project permissions. |
 | 404 | Check organization, project and team names. Pass the organization name without the URL. |
-| Missing dates on all lab sprints | Preview with `python3 deploy.py --start 2026-12-28` using your original start date. Repeat with `--apply` after checking the schedule. |
+| Missing dates on all lab sprints | Run `git pull --ff-only origin main` and preview again. The default Monday schedule now works for undated lab sprints. Use `--start YYYY-MM-DD` to choose a different date. |
 | Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
 | Empty board | Clear filters, check the selected team and Area Path, and look for Tasks on the sprint Taskboard. |
 | Empty My Work query | Check that the item is assigned to the signed-in account and has the correct lab tag. |
