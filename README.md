@@ -9,7 +9,7 @@ Learn Azure Boards by following **Student Login** from a new requirement to a co
 | [A. Run the scripts](#scripted-setup) | Create the sprints, work items and queries from your terminal. |
 | [B. Use the portal](#manual-setup) | Create each item yourself in Azure Boards. No command line needed. |
 
-**Quick commands** · [Create All](#create-all) · [Delete All](#delete-all)
+**Quick commands** · [Preview](#preview) · [Create All and Verify](#create-all-and-verify) · [Delete All](#delete-all)
 
 Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#practice-in-azure-boards) · [Find a command](#command-reference) · [Fix a problem](#troubleshooting) · [Clean up](#clean-up-the-lab)
 
@@ -27,7 +27,9 @@ Use the same start date for preview and apply. For a different batch, change bot
 
 Run from the cloned repository after [installing the tools and signing in](#1-get-the-scripts-and-sign-in). These examples use **cloudnautic → project → project Team**. For another destination, keep the same [custom flags](#2-preview-before-you-apply) throughout.
 
-**1. Update and preview** on macOS or Linux. Check the project, team, dates and plan name.
+### Preview
+
+On macOS or Linux, run this block first. Check the project, team, dates and plan name.
 
 ```bash
 git pull --ff-only origin main &&
@@ -35,7 +37,9 @@ bash deploy.sh --start 2026-12-28 &&
 python3 lab.py plan
 ```
 
-**2. Create and verify** after reviewing both previews. The sequence stops if a command fails.
+### Create All and Verify
+
+Run this block after both previews succeed. The sequence stops if a command fails.
 
 ```bash
 bash deploy.sh --start 2026-12-28 --apply &&
