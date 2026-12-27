@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import os
 import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 from urllib.parse import quote, unquote
@@ -31,12 +32,36 @@ def api_client(org, project):
     pat = os.getenv("AZURE_DEVOPS_EXT_PAT")
     if pat:
         auth = "Basic " + base64.b64encode((":" + pat).encode()).decode()
-    else:
-        token = subprocess.check_output([
-            "az", "account", "get-access-token", "--resource",
-            "499b84ac-1321-427f-aa17-267ca6975798", "--query", "accessToken",
-            "-o", "tsv"], text=True).strip()
-        auth = "Bearer " + token
+
+    def invoke_wit(path, body, method):
+        endpoint, _, query = path.partition("?")
+        resource, _, key = endpoint[len("_apis/wit/"):].partition("/")
+        route = ["project=" + project]
+        if key:
+            param = {"queries": "query", "classificationnodes": "structureGroup",
+                     "workitems": "id"}[resource]
+            route.append(param + "=" + unquote(key))
+        cmd = ["az", "devops", "invoke", "--org", "https://dev.azure.com/" + segment(org),
+               "--detect", "false", "--area", "wit", "--resource", resource,
+               "--route-parameters", *route, "--api-version", "7.1",
+               "--http-method", method or ("POST" if body is not None else "GET"),
+               "--output", "json"]
+        if query:
+            cmd.extend(["--query-parameters", *query.split("&")])
+        if body is None:
+            output = subprocess.check_output(cmd, text=True)
+        else:
+            media = "application/json-patch+json" if isinstance(body, list) else "application/json"
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as data:
+                json.dump(body, data)
+                data.flush()
+                output = subprocess.check_output(
+                    cmd + ["--media-type", media, "--in-file", data.name], text=True)
+        if not output.strip() and method == "DELETE":
+            return None
+        result = json.loads(output)
+        return {"value": result} if isinstance(result, list) else result
+
 
     def request(path, body=None, method=None):
         # Use the DevOps extension's organization-aware authentication for
@@ -56,6 +81,11 @@ def api_client(org, project):
             subprocess.run(cmd + ["add", "--id", body["id"], *options,
                                   "-o", "none"], check=True)
             return None
+
+        if not pat:
+            if not path.startswith("_apis/wit/"):
+                raise ValueError("Unsupported API path: " + path)
+            return invoke_wit(path, body, method)
 
         url = base + "/" + path
         url += ("&" if "?" in path else "?") + "api-version=7.1"
