@@ -397,7 +397,23 @@ With a connected GitHub repository, include `AB#123` in a commit message to link
 
 ## Command reference
 
-Run these commands from the repository folder. These examples target **cloudnautic / project**. Keep your custom destination flags on every run.
+Run these commands from the repository folder. These examples target **cloudnautic / project**. Keep your custom destination flags on every run. Replace `student@example.com` with a project member’s sign-in address. Choose the action you need and review its preview before applying changes. Cleanup is optional.
+
+### Update and inspect the lab
+
+Run these commands individually in Terminal or PowerShell. The Azure CLI checks below only read data.
+
+```bash
+git pull --ff-only origin main
+git log -1 --oneline
+az extension show --name azure-devops --query version --output tsv
+az boards iteration team list --org https://dev.azure.com/cloudnautic --project project --team "project Team" --detect false --output table
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.WorkItemType], [System.Title], [System.State], [System.IterationPath] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' ORDER BY [System.Id]" --output table
+```
+
+Check the three **Student Lab** sprint dates and the nine expected work items. Other team sprints may also appear. Use the verification command below to check parent links and personal queries.
+
+### Deploy, verify and demonstrate
 
 | Action | macOS or Linux | Windows PowerShell |
 |---|---|---|
@@ -405,13 +421,33 @@ Run these commands from the repository folder. These examples target **cloudnaut
 | Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
 | Verify deployment | `bash verify.sh` | `python lab.py verify` |
 | Preview assignment and states | `python3 lab.py demo --assign student@example.com` | `python lab.py demo --assign student@example.com` |
+| Apply assignment and states | `python3 lab.py demo --assign student@example.com --apply` | `python lab.py demo --assign student@example.com --apply` |
 | Preview Delivery Plan | `python3 lab.py plan` | `python lab.py plan` |
+| Create or reuse Delivery Plan | `python3 lab.py plan --apply` | `python lab.py plan --apply` |
 | Verify including plan | `bash verify.sh --check-plan` | `python lab.py verify --check-plan` |
+
+### Optional cleanup commands
+
+Plan removal prompts for the plan ID. Work item cleanup prompts for `DELETE` and retains sprints. Review [cleanup scope](#clean-up-the-lab) first.
+
+| Action | macOS or Linux | Windows PowerShell |
+|---|---|---|
 | Preview plan removal | `python3 lab.py remove-plan` | `python lab.py remove-plan` |
+| Request plan removal | `python3 lab.py remove-plan --apply` | `python lab.py remove-plan --apply` |
 | Preview cleanup | `bash delete.sh` | `python delete.py` |
 | Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
 
-Add `--apply` to `demo`, `plan` or `remove-plan` only after reviewing the preview. Verification is always read-only.
+### Help and offline tests
+
+Use `python` instead of `python3` on Windows. These commands do not contact Azure DevOps.
+
+```bash
+python3 deploy.py --help
+python3 lab.py --help
+python3 delete.py --help
+```
+
+To clear the visible terminal output, use `clear` on macOS or Linux, or `Clear-Host` in PowerShell. This leaves Azure Boards unchanged.
 
 For offline tests, run `python3 -m unittest test_deploy test_delete test_lab` on macOS or Linux, or `python -m unittest test_deploy test_delete test_lab` on Windows.
 
