@@ -49,6 +49,8 @@ def api_client(org, project):
         req = urllib.request.Request(url, data, headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=45) as response:
+                if response.status == 204:
+                    return None
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             try:
