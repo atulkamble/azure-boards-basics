@@ -181,8 +181,8 @@ def deploy(api, project, team, start, apply):
             if start and start != anchor:
                 raise ValueError(f"Dates conflict for {name}. Check the iteration or omit --start.")
             start = anchor
-    if known and not start:
-        raise ValueError("Lab sprints have no dates. Supply --start YYYY-MM-DD to set them.")
+    if known and start is None:
+        print("Undated lab sprints: using Monday on or after today. Override with --start YYYY-MM-DD.")
     today = dt.date.today()
     start = start or today + dt.timedelta(days=(-today.weekday()) % 7)
     for i, name in enumerate(names):
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     parser.add_argument("--project", default="project")
     parser.add_argument("--team")
     parser.add_argument("--start", type=dt.date.fromisoformat, metavar="YYYY-MM-DD",
-                        help="First sprint date, required when all existing lab sprints are undated")
+                        help="Optional first sprint date. Defaults to existing schedule or Monday on or after today.")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     team = args.team or args.project + " Team"
