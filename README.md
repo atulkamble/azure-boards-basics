@@ -6,27 +6,101 @@ Practice planning a **Student Management System** in Azure DevOps. Start with a 
 
 Use a project with the **Basic** process and permission to edit work items. The examples use project `project` and team `project Team`. Substitute your own names. Ask a team administrator for help if sprint settings are unavailable.
 
-## Deploy the lab directly
+## How to run the deployment scripts
 
-Use Python 3.9+ and Azure CLI with access to the existing Basic project. The account needs permission to create iterations, manage team iterations, edit work items and save personal queries.
+**Default destination** — `cloudnautic` → `project` → `project Team`. The project and team must already exist. If you use another project, follow **Choose another destination** below before running the preview.
+
+### Step 1. Check prerequisites
+
+Install [Git](https://git-scm.com/downloads), [Python 3.9 or later](https://www.python.org/downloads/) and [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). No pip packages or Azure DevOps CLI extension are needed.
+
+```bash
+git --version
+python3 --version
+az version
+```
+
+On Windows, use `python --version` in PowerShell. Your Azure DevOps account needs permission to create iterations, manage team iterations, edit work items and save personal queries.
+
+### Step 2. Get the scripts
+
+For a **first run**, open Terminal or PowerShell and run these commands.
 
 ```bash
 git clone https://github.com/atulkamble/azure-boards-basics.git
 cd azure-boards-basics
-az login --allow-no-subscriptions
-bash deploy.sh          # Preview against cloudnautic / project / project Team
-bash deploy.sh --apply  # Create the lab
 ```
 
-On Windows use `python deploy.py` and `python deploy.py --apply` after signing in. An existing `AZURE_DEVOPS_EXT_PAT` takes precedence over Azure CLI login. Keep tokens out of source control.
+For an **existing clone**, open a terminal inside the repository and run only this command.
 
-For another project, preview with `python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04`. Repeat with the same arguments and append `--apply` to create resources.
+```bash
+git pull --ff-only
+```
+
+### Step 3. Sign in
+
+```bash
+az login --allow-no-subscriptions
+```
+
+Choose the account that can open the Azure DevOps project. If `AZURE_DEVOPS_EXT_PAT` is set, the script uses that token instead. To use your CLI login, clear it with `unset AZURE_DEVOPS_EXT_PAT` in Bash or Zsh, or `Remove-Item Env:AZURE_DEVOPS_EXT_PAT` in PowerShell. Never commit a token.
+
+### Step 4. Preview, then apply
+
+Preview reads Azure DevOps without creating resources. Check the destination, sprint dates and proposed changes before running the second command. **Only run one platform's instructions.**
+
+**macOS or Linux**
+
+```bash
+bash deploy.sh
+```
+
+```bash
+bash deploy.sh --apply
+```
+
+**Windows PowerShell**
+
+```powershell
+python deploy.py
+```
+
+```powershell
+python deploy.py --apply
+```
+
+**Choose another destination**
+
+Replace the example values. Use `python` instead of `python3` on Windows. Omit `--start` to use the automatic schedule.
+
+```bash
+python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04
+```
+
+After reviewing the preview, repeat with the same options and add `--apply`.
+
+```bash
+python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04 --apply
+```
+
+### Step 5. Verify the deployment
+
+Run the same preview again without `--apply`. Expect **Reuse** for the sprints and work items and **Keep query** for the saved queries.
 
 - The script creates **Student Lab Sprint 1–3** starting on Monday (today or next Monday), 9 linked work items and 5 personal queries filtered by the tag `StudentBoardsLabV1`. Use these sprint names throughout the exercises below. Skip manual creation of those resources.
 - Check **Boards → Sprints** for two tasks in the first lab sprint and **Queries → My Queries** for five Student Lab queries. Items start unassigned. Assign one to yourself to populate My Work.
 - Set capacity, backlog order, card states and the Delivery Plan manually. Use the existing Analytics views.
 - Reruns reuse matching sprint dates, tagged items by type and title, and personal queries by name. Existing items are left unchanged. Avoid simultaneous runs or renaming items before rerunning. If interrupted, preview again before applying. Changes are saved individually.
 - Run `python3 -m unittest test_deploy` for an offline simulation of preview, creation, parent links and repeat deployment.
+
+### Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Cannot find deploy.sh or deploy.py | Run the command from the folder containing README.md and both scripts. |
+| 401 or 403 | Check the active account, any token override and project permissions. |
+| 404 | Check organization, project and team names. Pass the organization name without the URL. |
+| Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
 
 ## 1. Work items
 
