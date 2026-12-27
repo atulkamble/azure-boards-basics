@@ -8,6 +8,15 @@ Use a project with the **Basic** process and permission to edit work items. The 
 
 ## Choose your setup
 
+**Azure Boards** is the part of Azure DevOps where teams plan work, assign responsibilities and track progress. In this lab, you track the work needed to build a student application. The scripts create planning records only.
+
+| Concept | Meaning | Lab example |
+|---|---|---|
+| Organization | Groups related Azure DevOps projects | `cloudnautic` |
+| Project | Workspace for a product or initiative | `project` |
+| Team | People who share a board and backlog | `project Team` |
+| Process | Defines the available work item types and states | Basic |
+
 ### What you will build
 
 Read the diagram from top to bottom. The Epic groups three student features. Each Issue describes one feature, and its Tasks describe the work needed to deliver it.
@@ -34,6 +43,8 @@ Choose one path to avoid duplicate work items. Both paths use the same exercises
 [Command reference](#command-reference) · [Troubleshooting](#troubleshooting) · [Cleanup](#clean-up-the-lab)
 
 ## How to run the deployment scripts
+
+**Preview** reads the project and lists proposed changes. **Apply** creates missing lab records. For example, if Student Login already exists with the expected type, title and lab tag, the script reuses it.
 
 ### How preview and deployment differ
 
@@ -167,6 +178,16 @@ Open **Boards → Sprints**, select **Sprint 1 → Set dates** and enter the dat
 
 ## 1. Work items
 
+A **work item** is a record with a unique ID, a title and a state. A **parent–child link** shows how a larger goal breaks down into smaller pieces.
+
+| Basic process type | Question it answers | Example |
+|---|---|---|
+| Epic | What larger goal are we working toward? | Student Management System |
+| Issue | What should a user be able to do? | Sign in with an email and password |
+| Task | What specific work will deliver that capability? | Create the login form |
+
+In the Basic process, an **Issue** can describe a feature, a problem or another piece of work. Student Login is a feature.
+
 Open **Boards → Work items → New Work Item**. Create the Epic first, then the Issues, then the Tasks. Save each item and note its ID.
 
 
@@ -192,6 +213,10 @@ For each child, select **Add link → Existing item → Parent**, enter the pare
 
 ## 2. Backlogs
 
+A **backlog** is an ordered list of work the team plans to deliver. **Priority** tells you how important an item is. **Backlog order** tells you which item to pick up first.
+
+Student Login and Student Registration both have priority 1. The team places Login first so it can test sign-in with an existing account.
+
 **Both paths resume here.** For automated setup, read Sprint 1 as **Student Lab Sprint 1**, and likewise for Sprints 2 and 3. Assign Student Login to yourself so it appears in My Work.
 
 Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issues into this order. Verify that each Issue and its Tasks share the same sprint.
@@ -203,6 +228,10 @@ Open **Boards → Backlogs → project Team → Issues**. Drag the existing Issu
 | 3 | Student Dashboard | 2 | 5 | Sprint 3 |
 
 ## 3. Sprints
+
+A **sprint** is a short period set aside for planned work. The **Iteration Path** assigns an item to a sprint. The **Area Path** groups work by team or product area.
+
+**Capacity** is the time people have available. **Remaining Work** estimates how much time a Task still needs. A **burndown chart** shows how that remaining work changes over the sprint.
 
 ### Can one person finish the login tasks?
 
@@ -222,6 +251,10 @@ Open **Boards → Sprints** and select the first lab sprint.
 - **Analytics** — Review the burndown chart as remaining work decreases.
 
 ## 4. Boards
+
+A **Kanban board** displays work as cards in columns. A card represents a work item, and its column shows where it is in the workflow.
+
+**Work in progress (WIP)** counts cards in a column such as Doing. A **WIP limit** helps the team spot when too many items are underway at once.
 
 ### Student Login from start to finish
 
@@ -252,6 +285,10 @@ This example shows the board after registration work starts. **0/5** on Doing me
 
 ## 5. Queries
 
+A **query** finds work items that match conditions. A saved query stores the conditions, so running it again shows the latest matches.
+
+For example, Student Login leaves Pending Issues when it moves to Doing. It appears in Completed Issues when it reaches Done. `@Me` means the signed-in user, and `@Project` means the current project.
+
 **Automated setup** — Open **Boards → Queries → My Queries** and run the five saved queries beginning with **Student Lab -**. They already filter by the lab tag and use the deployed sprint names.
 
 **Manual setup** — Open **Boards → Queries → New query**. Choose **Flat list of work items**. Keep `Team Project = @Project`. Add the conditions below with **And**. Run and save each query separately under **My Queries**.
@@ -267,6 +304,8 @@ This example shows the board after registration work starts. **0/5** on Doing me
 **Check your results** — After the login exercise, Completed Issues should include Student Login. Sprint 1 Tasks should include both login tasks. Use **Shared Queries** for team access and **Favorites** for shortcuts.
 
 ## 6. Delivery Plans
+
+A **Delivery Plan** places work from one or more team backlogs on a calendar. Use it to see when features are scheduled and where work overlaps. In this lab, the plan shows Login before Registration.
 
 ### Example release timeline
 
@@ -298,6 +337,8 @@ Open **Boards → Delivery Plans → New plan**.
 Select **Create**. Navigate to your sprint dates and check for one Issue per sprint. If cards are missing, verify the team's selected iterations, sprint dates and each Issue's Iteration Path.
 
 ## 7. Analytics views
+
+An **Analytics view** selects work item data for reporting in Power BI. A **snapshot** shows the work at one point in time. **History** lets you compare snapshots, such as the number of open Issues each day.
 
 | Question | Open | What to check |
 |---|---|---|
@@ -353,6 +394,8 @@ Run one command at a time from the repository folder after signing in. The defau
 | Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
 
 ## Clean up the lab
+
+**Cleanup** removes practice records after the exercise. The **Recycle Bin** lets you restore deleted work items. Save a separate copy of any personal query you want to keep before cleanup.
 
 **Manual setup** — Remove only the practice items, queries and plan you created, using their IDs or names in the portal. Leave shared sprints unchanged.
 
