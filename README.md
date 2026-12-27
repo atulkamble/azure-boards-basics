@@ -222,3 +222,31 @@ Useful report fields include Work Item ID, Title, State, Assigned To, Priority, 
 - **GitHub integration** — With a connected repository, include `AB#123` in a commit message to link work item 123. Replace 123 with your actual ID. The reference alone does not move the card to Doing.
 
 [Microsoft Learn · Azure Boards](https://learn.microsoft.com/en-us/azure/devops/boards/) · [Process comparison](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/choose-process) · [Delivery Plans](https://learn.microsoft.com/en-us/azure/devops/boards/plans/review-team-plans)
+
+## Clean up the lab
+
+Sign in as the user who deployed the lab and run these commands from the repository folder. For an older clone, run `git pull --ff-only` first.
+
+**macOS or Linux**
+
+```bash
+bash delete.sh
+bash delete.sh --apply
+```
+
+**Windows PowerShell**
+
+```powershell
+python delete.py
+python delete.py --apply
+```
+
+The first command previews the selection. The second lists it again and waits for you to type **DELETE**. Any other response cancels. Check every ID before confirming.
+
+- Defaults to `cloudnautic` and `project`. For another destination append `--org myorg --project Demo` to both commands. Selection spans the entire project, including all teams.
+- Matches the exact lab tag and original work item type and title. Identical matches from other users can qualify. Duplicate matches stop cleanup. Renamed or untagged items remain.
+- Moves Tasks, Issues and the Epic to the Recycle Bin in that order. Deletes personal queries matching the five lab names with the lab tag in their WIQL. Save any customized queries you need first.
+- Keeps sprint dates, team iterations, delivery plans and shared queries. Reuse the existing sprints on the next deployment.
+- Run the preview again to check for remaining matches. If interrupted, earlier deletions still apply. Restore work items from **Boards → Work items → Recycle Bin** if needed.
+
+Run `python3 -m unittest test_delete test_deploy` to simulate both workflows offline.
