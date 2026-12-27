@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from delete import QUERIES, TITLES
 from deploy import deploy
 
 
@@ -37,3 +39,29 @@ class LabTest(unittest.TestCase):
         self.assertEqual(run(True), (3, 3, 9, 5))
         self.assertEqual([w["fields"]["-"]["url"] for w in items[1:]],
                          ["1", "2", "2", "1", "5", "5", "1", "8"])
+
+        # Check the learner-facing tables against actual simulated request bodies.
+        readme = Path(__file__).with_name("README.md").read_text(encoding="utf-8")
+        self.assertEqual({q["name"] for q in queries}, QUERIES)
+        for query in queries:
+            self.assertIn("| " + query["name"] + " |", readme)
+            self.assertIn("StudentBoardsLabV1", query["wiql"])
+        self.assertIn("project\\Student Lab Sprint 1", next(
+            q["wiql"] for q in queries if q["name"].endswith("Sprint 1 Tasks")))
+        keys = set()
+        for item in items:
+            fields = item["fields"]
+            kind = fields["System.WorkItemType"]
+            title = fields["System.Title"]
+            keys.add((kind, title))
+            self.assertEqual(fields["System.Tags"], "StudentBoardsLabV1")
+            path = fields["System.IterationPath"]
+            priority = fields["Microsoft.VSTS.Common.Priority"]
+            estimate = "—"
+            if kind == "Issue":
+                estimate = str(fields["Microsoft.VSTS.Scheduling.Effort"]) + " points"
+            elif kind == "Task":
+                estimate = str(fields["Microsoft.VSTS.Scheduling.RemainingWork"]) + " hours"
+            row = f"| {kind} | {title} | `{path}` | {priority} | {estimate} |"
+            self.assertIn(row, readme)
+        self.assertEqual(keys, TITLES)
