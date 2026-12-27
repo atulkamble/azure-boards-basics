@@ -1,0 +1,174 @@
+"""Seed a Basic Azure Boards project. Preview by default."""
+import argparse
+import base64
+import datetime as dt
+import json
+import os
+import subprocess
+import urllib.error
+import urllib.request
+from urllib.parse import quote
+
+TAG = "StudentBoardsLabV1"
+FEATURES = [
+    ("Student Login", "Students can sign in. Invalid credentials show an error.",
+     ["Create login form", "Validate credentials"]),
+    ("Student Registration", "A student can register once per email.",
+     ["Create registration form", "Save student record"]),
+    ("Student Dashboard", "Signed-in students see their own details.",
+     ["Display student details"]),
+]
+
+
+def segment(value):
+    if not value or value in (".", "..") or any(c in value for c in "/\\"):
+        raise ValueError("Provide a name, not a URL or path")
+    return quote(value, safe="")
+
+
+def api_client(org, project):
+    base = "https://dev.azure.com/" + segment(org) + "/" + segment(project)
+    pat = os.getenv("AZURE_DEVOPS_EXT_PAT")
+    if pat:
+        auth = "Basic " + base64.b64encode((":" + pat).encode()).decode()
+    else:
+        token = subprocess.check_output([
+            "az", "account", "get-access-token", "--resource",
+            "499b84ac-1321-427f-aa17-267ca6975798", "--query", "accessToken",
+            "-o", "tsv"], text=True).strip()
+        auth = "Bearer " + token
+
+    def request(path, body=None, method=None):
+        url = base + "/" + path
+        url += ("&" if "?" in path else "?") + "api-version=7.1"
+        headers = {"Authorization": auth, "Accept": "application/json",
+                   "X-TFS-FedAuthRedirect": "Suppress",
+                   "Content-Type": "application/json-patch+json"
+                   if isinstance(body, list) else "application/json"}
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(url, data, headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=45) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = json.load(exc).get("message", exc.reason)
+            except ValueError:
+                detail = exc.reason
+            raise RuntimeError(f"{exc.code} {path}: {detail}") from None
+    return request
+
+
+def deploy(api, project, team, start, apply):
+    wit = "_apis/wit/"
+    root = wit + "classificationnodes/iterations"
+    team_path = segment(team) + "/_apis/work/teamsettings/iterations"
+    types = {t["name"] for t in api(wit + "workitemtypes")["value"]}
+    if not {"Epic", "Issue", "Task"} <= types or "User Story" in types:
+        raise ValueError("Use a Basic process project")
+    nodes = {n["name"].lower(): n for n in api(root + "?$depth=1").get("children", [])}
+    selected = {i["id"] for i in api(team_path)["value"]}
+    folder = wit + "queries/My%20Queries"
+    saved = {q["name"].lower() for q in api(folder + "?$depth=1").get("children", [])}
+    where = f"[System.TeamProject] = @project AND [System.Tags] CONTAINS '{TAG}'"
+    result = api(wit + "wiql", {"query": "SELECT [System.Id] FROM WorkItems WHERE " + where})
+    existing = {}
+    ids = [str(w["id"]) for w in result["workItems"]]
+    for offset in range(0, len(ids), 100):
+        for w in api(wit + "workitems?ids=" + ",".join(ids[offset:offset+100]))["value"]:
+            f = w["fields"]
+            if TAG not in [s.strip() for s in f["System.Tags"].split(";")]:
+                continue
+            key = (f["System.WorkItemType"], f["System.Title"])
+            if key in existing:
+                raise ValueError(f"Duplicate tagged items: {key}")
+            existing[key] = w
+
+    names = [f"Student Lab Sprint {i}" for i in range(1, 4)]
+    # Anchor a partial rerun to any existing lab sprint.
+    for i, name in enumerate(names):
+        node = nodes.get(name.lower())
+        if node:
+            date = (node.get("attributes") or {}).get("startDate")
+            if not date:
+                raise ValueError(f"Existing undated iteration: {name}")
+            start = start or dt.date.fromisoformat(date[:10]) - dt.timedelta(days=i*14)
+            break
+    today = dt.date.today()
+    start = start or today + dt.timedelta(days=(-today.weekday()) % 7)
+    for i, name in enumerate(names):
+        day = start + dt.timedelta(days=i*14)
+        dates = {"startDate": day.isoformat(),
+                 "finishDate": (day + dt.timedelta(days=13)).isoformat()}
+        node = nodes.get(name.lower())
+        if node and any(str(node["attributes"].get(k))[:10] != v for k, v in dates.items()):
+            raise ValueError(f"Dates conflict for {name}. Check the iteration or omit --start.")
+        print("Reuse" if node else "Create", name, *dates.values())
+        if apply and not node:
+            node = api(root, {"name": name, "attributes": dates})
+        if not node or node["identifier"] not in selected:
+            print("  Add to team", team)
+            if apply:
+                api(team_path, {"id": node["identifier"]})
+
+    def item(kind, title, description, iteration, priority, parent=None, **extra):
+        old = existing.get((kind, title))
+        print("Reuse" if old else "Create", kind, title, old["id"] if old else "")
+        if old or not apply:
+            return old
+        fields = {"System.Title": title, "System.Description": description,
+                  "System.Tags": TAG, "System.IterationPath": iteration,
+                  "Microsoft.VSTS.Common.Priority": priority, **extra}
+        patch = [{"op": "add", "path": "/fields/" + k, "value": v}
+                 for k, v in fields.items()]
+        if parent:
+            patch.append({"op": "add", "path": "/relations/-",
+                          "value": {"rel": "System.LinkTypes.Hierarchy-Reverse",
+                                    "url": parent["url"]}})
+        created = api(wit + "workitems/$" + kind, patch)
+        print("  AB#" + str(created["id"]))
+        return created
+
+    epic = item("Epic", "Student Management System", "Manage student accounts.", project, 1)
+    for i, (title, description, tasks) in enumerate(FEATURES):
+        path = project + "\\" + names[i]
+        priority = 2 if i == 2 else 1
+        issue = item("Issue", title, description, path, priority, epic,
+                     **{"Microsoft.VSTS.Scheduling.Effort": 5 if i else 3})
+        for task in tasks:
+            item("Task", task, description, path, priority, issue,
+                 **{"Microsoft.VSTS.Scheduling.RemainingWork": 4})
+
+    first = (project + "\\" + names[0]).replace("'", "''")
+    queries = {
+        "Pending Issues": "[System.WorkItemType] = 'Issue' AND [System.State] = 'To Do'",
+        "My Work": "[System.AssignedTo] = @Me",
+        "Completed Issues": "[System.WorkItemType] = 'Issue' AND [System.State] = 'Done'",
+        "High Priority": "[Microsoft.VSTS.Common.Priority] = 1",
+        "Sprint 1 Tasks": f"[System.WorkItemType] = 'Task' AND [System.IterationPath] = '{first}'",
+    }
+    for title, condition in queries.items():
+        name = "Student Lab - " + title
+        if name.lower() in saved:
+            print("Keep query", name)
+            continue
+        print("Create query", name)
+        if apply:
+            api(folder, {"name": name, "wiql": "SELECT [System.Id], [System.Title], "
+                         "[System.State] FROM WorkItems WHERE " + where + " AND " + condition})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--org", default="cloudnautic")
+    parser.add_argument("--project", default="project")
+    parser.add_argument("--team")
+    parser.add_argument("--start", type=dt.date.fromisoformat, metavar="YYYY-MM-DD")
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args()
+    team = args.team or args.project + " Team"
+    print("APPLY" if args.apply else "PREVIEW", args.org, args.project, team)
+    try:
+        deploy(api_client(args.org, args.project), args.project, team, args.start, args.apply)
+    except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"Stopped: {error}. Check Azure CLI login, project and permissions.")
