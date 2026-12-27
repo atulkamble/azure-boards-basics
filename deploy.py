@@ -7,7 +7,7 @@ import os
 import subprocess
 import urllib.error
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 TAG = "StudentBoardsLabV1"
 FEATURES = [
@@ -39,6 +39,24 @@ def api_client(org, project):
         auth = "Bearer " + token
 
     def request(path, body=None, method=None):
+        # Use the DevOps extension's organization-aware authentication for
+        # team settings. Keep explicit PAT runs independent of Azure CLI.
+        if not pat and path.endswith("/_apis/work/teamsettings/iterations"):
+            team = unquote(path.split("/", 1)[0])
+            options = ["--org", "https://dev.azure.com/" + segment(org),
+                       "--project", project, "--team", team, "--detect", "false"]
+            cmd = ["az", "boards", "iteration", "team"]
+            if body is None:
+                output = subprocess.check_output(
+                    cmd + ["list", *options, "-o", "json"], text=True)
+                rows = json.loads(output)
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected Azure Boards iteration list")
+                return {"value": rows}
+            subprocess.run(cmd + ["add", "--id", body["id"], *options,
+                                  "-o", "none"], check=True)
+            return None
+
         url = base + "/" + path
         url += ("&" if "?" in path else "?") + "api-version=7.1"
         headers = {"Authorization": auth, "Accept": "application/json",
