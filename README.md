@@ -15,25 +15,35 @@ Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#p
 
 ## Create All
 
+The commands below use `--start 2026-12-28` to reproduce this classroom schedule. Each sprint lasts 14 days, including the finish date.
+
+| Sprint | Start | Finish | Issue |
+|---|---|---|---|
+| Student Lab Sprint 1 | 28 Dec 2026 | 10 Jan 2027 | Student Login |
+| Student Lab Sprint 2 | 11 Jan 2027 | 24 Jan 2027 | Student Registration |
+| Student Lab Sprint 3 | 25 Jan 2027 | 7 Feb 2027 | Student Dashboard |
+
+Use the same start date for preview and apply. For a different batch, change both dates to your first sprint’s start date in `YYYY-MM-DD` format. If your existing lab already uses another schedule, omit `--start` from both commands to keep it. A conflicting date stops deployment.
+
 Run from the cloned repository after [installing the tools and signing in](#1-get-the-scripts-and-sign-in). These examples use **cloudnautic → project → project Team**. For another destination, keep the same [custom flags](#2-preview-before-you-apply) throughout.
 
 **1. Update and preview** on macOS or Linux. Check the project, team, dates and plan name.
 
 ```bash
 git pull --ff-only origin main &&
-bash deploy.sh &&
+bash deploy.sh --start 2026-12-28 &&
 python3 lab.py plan
 ```
 
 **2. Create and verify** after reviewing both previews. The sequence stops if a command fails.
 
 ```bash
-bash deploy.sh --apply &&
+bash deploy.sh --start 2026-12-28 --apply &&
 python3 lab.py plan --apply &&
 bash verify.sh --check-plan
 ```
 
-Expect **3 team sprints, 1 Epic, 3 Issues, 5 Tasks, 5 personal queries and 1 Delivery Plan**. The final check should print `Lab checks passed`. If all lab sprints are undated, the script uses the first Monday on or after today. Preview shows `Set missing dates`. Only `--apply` writes dates. To pin the schedule, use the same `--start` in preview and apply, for example `bash deploy.sh --start 2026-12-28` and `bash deploy.sh --start 2026-12-28 --apply`.
+Expect **3 team sprints, 1 Epic, 3 Issues, 5 Tasks, 5 personal queries and 1 Delivery Plan**. The final check should print `Lab checks passed`. For undated lab sprints, the preview shows `Set missing dates`. Only `--apply` saves the dates. Check **Boards → Sprints** and select **Student Lab Sprint 1** to confirm the schedule.
 
 <details>
 <summary>Windows PowerShell · Create All</summary>
@@ -42,14 +52,14 @@ Preview first.
 
 ```powershell
 git pull --ff-only origin main
-if ($LASTEXITCODE -eq 0) { python deploy.py }
+if ($LASTEXITCODE -eq 0) { python deploy.py --start 2026-12-28 }
 if ($LASTEXITCODE -eq 0) { python lab.py plan }
 ```
 
 After a successful preview, run the following block.
 
 ```powershell
-python deploy.py --apply
+python deploy.py --start 2026-12-28 --apply
 if ($LASTEXITCODE -eq 0) { python lab.py plan --apply }
 if ($LASTEXITCODE -eq 0) { python lab.py verify --check-plan }
 ```
@@ -187,12 +197,12 @@ For the default project, look for **project Team**. If you have already deployed
 
 ### 2. Preview before you apply
 
-Run the **preview** for your platform. Check the project, team and dates in the output. Only run **apply** when the preview matches your intended destination.
+These commands use the [classroom schedule](#create-all) from 28 Dec 2026 through 7 Feb 2027. Run the **preview** for your platform. Check the project, team and dates in the output. Only run **apply** when the preview matches your intended destination.
 
 | Platform | Preview | Apply |
 |---|---|---|
-| macOS or Linux | `bash deploy.sh` | `bash deploy.sh --apply` |
-| Windows PowerShell | `python deploy.py` | `python deploy.py --apply` |
+| macOS or Linux | `bash deploy.sh --start 2026-12-28` | `bash deploy.sh --start 2026-12-28 --apply` |
+| Windows PowerShell | `python deploy.py --start 2026-12-28` | `python deploy.py --start 2026-12-28 --apply` |
 
 <details>
 <summary>Use a different organization, project, team or start date</summary>
@@ -200,8 +210,8 @@ Run the **preview** for your platform. Check the project, team and dates in the 
 Replace the example values below. On Windows, use `python` in place of `python3`. Run the first line, review the preview, then run the second line.
 
 ```bash
-python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04
-python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-04 --apply
+python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2026-12-28
+python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2026-12-28 --apply
 ```
 
 | Option | Example | Effect |
@@ -209,8 +219,8 @@ python3 deploy.py --org myorg --project Demo --team "Demo Team" --start 2027-01-
 | `--org` | `cloudnautic` | Selects the Azure DevOps organization |
 | `--project` | `project` | Selects the existing Basic project |
 | `--team` | `"project Team"` | Selects the team for sprint planning |
-| `--start` | `2027-01-04` | Sets the first day of three consecutive two-week sprints |
-| `--apply` | `bash deploy.sh --apply` | Writes changes to Azure DevOps |
+| `--start` | `2026-12-28` | Sets the first day of three consecutive two-week sprints |
+| `--apply` | `bash deploy.sh --start 2026-12-28 --apply` | Writes changes to Azure DevOps |
 
 The team setting controls sprint membership. The script looks for matching work items across the project. Replace `project` in the examples below with your own project name.
 
@@ -515,8 +525,8 @@ Check the three **Student Lab** sprint dates and the nine expected work items. O
 
 | Action | macOS or Linux | Windows PowerShell |
 |---|---|---|
-| Preview deployment | `bash deploy.sh` | `python deploy.py` |
-| Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
+| Preview deployment | `bash deploy.sh --start 2026-12-28` | `python deploy.py --start 2026-12-28` |
+| Create lab resources | `bash deploy.sh --start 2026-12-28 --apply` | `python deploy.py --start 2026-12-28 --apply` |
 | Verify deployment | `bash verify.sh` | `python lab.py verify` |
 | Preview assignment and states | `python3 lab.py demo --assign student@example.com` | `python lab.py demo --assign student@example.com` |
 | Apply assignment and states | `python3 lab.py demo --assign student@example.com --apply` | `python lab.py demo --assign student@example.com --apply` |
