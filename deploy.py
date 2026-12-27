@@ -37,7 +37,10 @@ def api_client(org, project):
         endpoint, _, query = path.partition("?")
         resource, _, key = endpoint[len("_apis/wit/"):].partition("/")
         route = ["project=" + project]
-        if key:
+        if resource == "workitems" and key.startswith("$"):
+            # The create route already contains the literal $ before {type}.
+            route.append("type=" + unquote(key[1:]))
+        elif key:
             param = {"queries": "query", "classificationnodes": "structureGroup",
                      "workitems": "id"}[resource]
             route.append(param + "=" + unquote(key))
