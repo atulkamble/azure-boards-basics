@@ -9,7 +9,26 @@ Learn Azure Boards by following **Student Login** from a new requirement to a co
 | [A. Run the scripts](#scripted-setup) | Create the sprints, work items and queries from your terminal. |
 | [B. Use the portal](#manual-setup) | Create each item yourself in Azure Boards. No command line needed. |
 
-Already set up? [Start the exercises](#practice-in-azure-boards) · [Find a command](#command-reference) · [Fix a problem](#troubleshooting) · [Clean up](#clean-up-the-lab)
+Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#practice-in-azure-boards) · [Find a command](#command-reference) · [Fix a problem](#troubleshooting) · [Clean up](#clean-up-the-lab)
+
+## Existing lab
+
+If you already deployed to **cloudnautic / project / project Team**, open the cloned folder and run these read-only Azure Boards checks. Git updates your local copy. If you need to sign in or install tools, follow [step 1](#1-get-the-scripts-and-sign-in) first.
+
+**macOS or Linux**
+
+```bash
+git pull --ff-only origin main && bash verify.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) { python lab.py verify }
+```
+
+When you see **Lab checks passed**, skip deployment. Continue with [the classroom demo](#4-optional-classroom-demonstration), [the Delivery Plan](#5-create-a-delivery-plan-optional) or [manual practice](#practice-in-azure-boards). For missing resources, review the [deployment preview](#2-preview-before-you-apply) first.
 
 ## What you will build
 
@@ -45,7 +64,7 @@ The default destination is **cloudnautic → project → project Team**. Use an 
 
 ### 1. Get the scripts and sign in
 
-Install [Git](https://git-scm.com/downloads/), [Python 3.9 or later](https://www.python.org/downloads/) and [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). No extra Python packages or Azure DevOps extension are needed.
+Install [Git](https://git-scm.com/downloads/), [Python 3.9 or later](https://www.python.org/downloads/) and [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The scripts use the Python standard library. Install the Azure DevOps CLI extension once with the command below. On Windows, use `python` wherever the examples show `python3`.
 
 For your first run, open Terminal or PowerShell.
 
@@ -56,11 +75,17 @@ cd azure-boards-basics
 
 Already cloned the repository? Open its folder and run `git pull --ff-only` instead.
 
+From the repository folder, install the extension if needed, sign in and confirm that the team is visible. Substitute your own organization URL and project if different.
+
 ```bash
+az extension add --name azure-devops
 az login --allow-no-subscriptions
+az devops team list --org https://dev.azure.com/cloudnautic --project project --detect false --output table
 ```
 
 Sign in with the account you use for Azure DevOps. If `AZURE_DEVOPS_EXT_PAT` is set, the script uses that token first. Keep tokens out of the repository.
+
+For the default project, look for **project Team**. If you have already deployed, return to [Existing lab](#existing-lab).
 
 ### 2. Preview before you apply
 
@@ -106,7 +131,7 @@ flowchart TD
     E --> F["Create or reuse three team sprints"]
     F --> G["Create or reuse nine linked work items"]
     G --> H["Save missing personal queries"]
-    H --> I["Preview again to verify"]
+    H --> I["Run lab.py verify"]
 ```
 
 A fresh deployment starts on the next Monday, or today if it’s Monday, unless you specify `--start`. Subsequent runs reuse existing lab dates. Items are matched by type, title and the `StudentBoardsLabV1` tag. Queries are matched by name. The script keeps existing work items and fills missing sprint dates when it has a start date. If all lab sprints are undated, supply the original date, for example `bash deploy.sh --start 2026-12-28`. Review the preview and repeat with `--apply`. Conflicting dates stop deployment.
@@ -115,45 +140,36 @@ Run one deployment at a time. Changes are saved individually. If interrupted, pr
 
 </details>
 
-### 3. Check the result
+### 3. Verify the deployment
 
-Open Azure Boards and compare your project with this list.
-
-| Where to look | Expected after a fresh deployment |
-|---|---|
-| Backlogs → Epics | 1 Student Management System Epic |
-| Boards → Issues | 3 lab Issues in To Do |
-| Sprints → Taskboard | 2 login Tasks, 2 registration Tasks and 1 dashboard Task across the three sprints |
-| Queries → All → My Queries | 5 queries starting with Student Lab - |
-| Delivery Plans | Optional automated or manual [Delivery Plan](#6-delivery-plans) |
-
-Run the preview again. Expect **Reuse** for existing sprints and work items and **Keep query** for saved queries. The script leaves assignments, capacity and board updates to you.
-
-**Continue to [Practice in Azure Boards](#practice-in-azure-boards).** Skip manual setup to avoid duplicates.
-
-### 4. Verify your existing deployment
-
-From the repository root, use Python 3 and the Azure DevOps CLI extension. On Windows replace `python3` with `python`. Keep the same account throughout. For CLI authentication, unset any stale `AZURE_DEVOPS_EXT_PAT` first.
+Run verification after applying the deployment. Keep the same account throughout. For CLI authentication, unset any stale `AZURE_DEVOPS_EXT_PAT` first.
 
 ```bash
 bash verify.sh
 ```
 
-The equivalent command is `python3 lab.py verify`. All lab commands accept `--org`, `--project` and `--team`. Use the organization name alone. Verification reads the project and returns a nonzero exit code for missing items, broken parent links, incorrect iteration paths, invalid dates, unselected sprints or missing tagged personal queries.
+On Windows run `python lab.py verify`. Expect `9/9 work items, 5/5 personal queries` and `Lab checks passed`. All lab commands accept `--org`, `--project` and `--team`. Use the organization name alone. Verification reads the project and returns a nonzero exit code for missing items, broken parent links, incorrect iteration paths, invalid dates, unselected sprints or missing tagged personal queries.
 
 | Where to look | Expected result |
 |---|---|
-| Boards → Issues | Three cards. Epic and Tasks appear at other levels. |
+| Backlogs → Epics | One Student Management System Epic. |
+| Boards → Issues | Three Issues, initially in To Do. |
+| Sprints → Taskboard | Two login Tasks, two registration Tasks and one dashboard Task across the three lab sprints. |
 | Sprints → sprint selector | Choose **Student Lab Sprint 1**, not the default **Sprint 1**. Check all three consecutive 14-day periods. |
 | Queries → All → My Queries | Five Student Lab queries. Star each one to display it under Favorites. |
 | Delivery Plans | Optional. Run the plan command below to add the timeline. |
 
-### 5. Optional classroom demonstration
+### 4. Optional classroom demonstration
 
-Skip this section if you want to move the cards manually during practice. Use a project member’s sign-in email. Each first command previews changes. Run its apply command only after checking the output.
+Skip this section if you want to move the cards manually during practice. Replace `student@example.com` with a project member’s sign-in email in both commands. Preview the three Issues first.
 
 ```bash
 python3 lab.py demo --assign student@example.com
+```
+
+If the preview looks correct, apply the changes.
+
+```bash
 python3 lab.py demo --assign student@example.com --apply
 ```
 
@@ -165,11 +181,22 @@ python3 lab.py demo --assign student@example.com --apply
 
 The demo assigns the three tagged Issues across the project. It leaves Tasks and the Epic unchanged, so a Done Issue may still have open Tasks. It stops if another owner or a conflicting state is found. It does not reset progress. My Work shows these Issues only for the assigned account.
 
+### 5. Create a Delivery Plan (optional)
+
+You can skip the demo and create the plan directly. Preview first.
+
 ```bash
 python3 lab.py plan
-python3 lab.py plan --apply
-bash verify.sh --check-plan
 ```
+
+If the team is correct, create or reuse the plan and verify it.
+
+```bash
+python3 lab.py plan --apply
+python3 lab.py verify --check-plan
+```
+
+Open **Boards → Delivery Plans → Student Application Release Plan** and navigate to your sprint dates. Continue to [Practice in Azure Boards](#practice-in-azure-boards) and skip manual setup to avoid duplicates.
 
 The plan uses the selected team’s Issues backlog and a **StudentBoardsLabV1** tag filter. It requires plan creation permission. A matching lab plan is reused. A conflicting plan with the same name stops the command. Verification checks the plan name, description marker and team backlog mapping. It does not validate the rendered timeline.
 
@@ -376,10 +403,17 @@ Run these commands from the repository folder. These examples target **cloudnaut
 |---|---|---|
 | Preview deployment | `bash deploy.sh` | `python deploy.py` |
 | Create lab resources | `bash deploy.sh --apply` | `python deploy.py --apply` |
+| Verify deployment | `bash verify.sh` | `python lab.py verify` |
+| Preview assignment and states | `python3 lab.py demo --assign student@example.com` | `python lab.py demo --assign student@example.com` |
+| Preview Delivery Plan | `python3 lab.py plan` | `python lab.py plan` |
+| Verify including plan | `bash verify.sh --check-plan` | `python lab.py verify --check-plan` |
+| Preview plan removal | `python3 lab.py remove-plan` | `python lab.py remove-plan` |
 | Preview cleanup | `bash delete.sh` | `python delete.py` |
 | Request cleanup confirmation | `bash delete.sh --apply` | `python delete.py --apply` |
 
-For an offline simulation of both scripts, run `python3 -m unittest test_deploy test_delete test_lab` on macOS or Linux, or `python -m unittest test_deploy test_delete test_lab` on Windows.
+Add `--apply` to `demo`, `plan` or `remove-plan` only after reviewing the preview. Verification is always read-only.
+
+For offline tests, run `python3 -m unittest test_deploy test_delete test_lab` on macOS or Linux, or `python -m unittest test_deploy test_delete test_lab` on Windows.
 
 ## Troubleshooting
 
@@ -388,6 +422,7 @@ For an offline simulation of both scripts, run `python3 -m unittest test_deploy 
 | Cannot find deploy.sh or deploy.py | Run the command from the folder containing README.md and both scripts. |
 | 401 or 403 | Check the active account, any token override and project permissions. |
 | 404 | Check organization, project and team names. Pass the organization name without the URL. |
+| Missing dates on all lab sprints | Preview with `python3 deploy.py --start 2026-12-28` using your original start date. Repeat with `--apply` after checking the schedule. |
 | Sprint dates conflict | Review the existing lab dates and retry without `--start` to reuse them. |
 | Empty board | Clear filters, check the selected team and Area Path, and look for Tasks on the sprint Taskboard. |
 | Empty My Work query | Check that the item is assigned to the signed-in account and has the correct lab tag. |
