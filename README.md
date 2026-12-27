@@ -9,7 +9,7 @@ Learn Azure Boards by following **Student Login** from a new requirement to a co
 | [A. Run the scripts](#scripted-setup) | Create the sprints, work items and queries from your terminal. |
 | [B. Use the portal](#manual-setup) | Create each item yourself in Azure Boards. No command line needed. |
 
-**Quick commands** · [Preview](#preview) · [Create All and Verify](#create-all-and-verify) · [Delete All](#delete-all)
+**Quick commands** · [Preview](#preview) · [Create All and Verify](#create-all-and-verify) · [Query examples](#query-examples) · [Delete All](#delete-all)
 
 Already deployed? [Update and verify](#existing-lab) · [Start the exercises](#practice-in-azure-boards) · [Find a command](#command-reference) · [Fix a problem](#troubleshooting) · [Clean up](#clean-up-the-lab)
 
@@ -445,6 +445,67 @@ A **saved query** stores filters. Run it again after moving a card to see the la
 | Student Lab - Sprint 1 Tasks | Sprint 1 Tasks | `Work Item Type = Task` and `Iteration Path = project\Student Lab Sprint 1` |
 
 **Check your work.** Completed Issues should include Student Login. Pending Issues should show Student Dashboard. Sprint 1 Tasks should return both login Tasks, even though they are done. The query filters by sprint and type, with no state restriction.
+
+#### Query examples
+
+**Try Pending Issues in the portal.** Open **Boards → Queries → All → My Queries → Student Lab - Pending Issues**. Select **Run query**, then open **Editor** to inspect the filters. To build it yourself, choose **New query → Flat list of work items** and use these rows.
+
+| Join | Field | Operator | Value |
+|---|---|---|---|
+| | Team Project | = | @Project |
+| And | Tags | Contains | StudentBoardsLabV1 |
+| And | Work Item Type | = | Issue |
+| And | State | = | To Do |
+
+On a fresh lab, look for **Student Login**, **Student Registration** and **Student Dashboard**. Move Student Login to Doing and rerun the query. The other two Issues should remain. To try a variation, change **State** to **Doing** and use **Save As** with a new name.
+
+**Expected results for the scripted lab**
+
+Compare a fresh deployment with the optional `lab.py demo` run on that fresh deployment. The manual exercise above finishes **Student Login** instead of **Student Registration**, so its Completed Issues result differs.
+
+| Query | Fresh deployment | After the scripted demo |
+|---|---|---|
+| Pending Issues | All three Issues | Student Dashboard |
+| My Work | No items | All three Issues for the assignee |
+| Completed Issues | No items | Student Registration |
+| High Priority | 7 items | 7 items |
+| Sprint 1 Tasks | 2 login Tasks | 2 login Tasks |
+
+High Priority includes the Epic, two Issues and their four Tasks. My Work uses the signed-in identity, so it stays empty if the demo assigned the Issues to someone else.
+
+**Run the same filters from the terminal**
+
+WIQL is the Work Item Query Language used by Azure Boards. Each read-only command runs independently in Bash, Zsh or PowerShell. These commands work even if you have no saved queries. For another project, replace the organization URL, project name and sprint path. For manual setup, use `StudentManual` as the tag.
+
+**Pending Issues** — Which Issues can I start?
+
+```bash
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' AND [System.WorkItemType] = 'Issue' AND [System.State] = 'To Do' ORDER BY [System.Id]" --output table
+```
+
+**My Work** — What is assigned to me?
+
+```bash
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' AND [System.AssignedTo] = @Me ORDER BY [System.Id]" --output table
+```
+
+**Completed Issues** — Which Issues are finished?
+
+```bash
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' AND [System.WorkItemType] = 'Issue' AND [System.State] = 'Done' ORDER BY [System.Id]" --output table
+```
+
+**High Priority** — Which items have priority 1?
+
+```bash
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' AND [Microsoft.VSTS.Common.Priority] = 1 ORDER BY [System.Id]" --output table
+```
+
+**Sprint 1 Tasks** — Which Tasks belong to the first lab sprint?
+
+```bash
+az boards query --org https://dev.azure.com/cloudnautic --project project --detect false --wiql "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS 'StudentBoardsLabV1' AND [System.WorkItemType] = 'Task' AND [System.IterationPath] = 'project\Student Lab Sprint 1' ORDER BY [System.Id]" --output table
+```
 
 ### 5. Review the sprint
 
