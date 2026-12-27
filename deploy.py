@@ -40,6 +40,9 @@ def api_client(org, project):
         if resource == "workitems" and key.startswith("$"):
             # The create route already contains the literal $ before {type}.
             route.append("type=" + unquote(key[1:]))
+        elif resource == "classificationnodes" and "/" in key:
+            group, child = key.split("/", 1)
+            route.extend(["structureGroup=" + group, "path=" + unquote(child)])
         elif key:
             param = {"queries": "query", "classificationnodes": "structureGroup",
                      "workitems": "id"}[resource]
@@ -138,15 +141,32 @@ def deploy(api, project, team, start, apply):
             existing[key] = w
 
     names = [f"Student Lab Sprint {i}" for i in range(1, 4)]
-    # Anchor a partial rerun to any existing lab sprint.
+    def read_dates(node):
+        attrs = {k.lower(): v for k, v in (node.get("attributes") or {}).items()}
+        return {k: str(attrs[k.lower()])[:10] for k in ("startDate", "finishDate")
+                if attrs.get(k.lower())}
+
+    # A shallow tree may omit dates. Check every lab node before writing.
+    known = {}
     for i, name in enumerate(names):
         node = nodes.get(name.lower())
-        if node:
-            date = (node.get("attributes") or {}).get("startDate")
-            if not date:
-                raise ValueError(f"Existing undated iteration: {name}")
-            start = start or dt.date.fromisoformat(date[:10]) - dt.timedelta(days=i*14)
-            break
+        if not node:
+            continue
+        dates = read_dates(node)
+        if len(dates) < 2:
+            detail = api(root + "/" + segment(node["name"]))
+            if detail.get("identifier") != node["identifier"]:
+                raise ValueError(f"Unexpected iteration returned for {name}")
+            dates.update(read_dates(detail))
+        known[name] = dates
+        for field, value in dates.items():
+            offset = i * 14 + (13 if field == "finishDate" else 0)
+            anchor = dt.date.fromisoformat(value) - dt.timedelta(days=offset)
+            if start and start != anchor:
+                raise ValueError(f"Dates conflict for {name}. Check the iteration or omit --start.")
+            start = anchor
+    if known and not start:
+        raise ValueError("Lab sprints have no dates. Supply --start YYYY-MM-DD to set them.")
     today = dt.date.today()
     start = start or today + dt.timedelta(days=(-today.weekday()) % 7)
     for i, name in enumerate(names):
@@ -154,11 +174,13 @@ def deploy(api, project, team, start, apply):
         dates = {"startDate": day.isoformat(),
                  "finishDate": (day + dt.timedelta(days=13)).isoformat()}
         node = nodes.get(name.lower())
-        if node and any(str(node["attributes"].get(k))[:10] != v for k, v in dates.items()):
-            raise ValueError(f"Dates conflict for {name}. Check the iteration or omit --start.")
-        print("Reuse" if node else "Create", name, *dates.values())
+        repair = node and len(known[name]) < 2
+        print("Set missing dates" if repair else "Reuse" if node else "Create",
+              name, *dates.values())
         if apply and not node:
             node = api(root, {"name": name, "attributes": dates})
+        elif apply and repair:
+            api(root + "/" + segment(node["name"]), {"attributes": dates}, method="PATCH")
         if not node or node["identifier"] not in selected:
             print("  Add to team", team)
             if apply:
@@ -216,7 +238,8 @@ if __name__ == "__main__":
     parser.add_argument("--org", default="cloudnautic")
     parser.add_argument("--project", default="project")
     parser.add_argument("--team")
-    parser.add_argument("--start", type=dt.date.fromisoformat, metavar="YYYY-MM-DD")
+    parser.add_argument("--start", type=dt.date.fromisoformat, metavar="YYYY-MM-DD",
+                        help="First sprint date, required when all existing lab sprints are undated")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     team = args.team or args.project + " Team"
