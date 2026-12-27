@@ -37,10 +37,27 @@ button:hover {background:#0c409f}
  .art,.caption {display:none}
  h1 {font-size:29px}
 }
+[hidden] {display:none!important}
+#dashboard {display:block;overflow-wrap:anywhere}
+#dashboard header {background:linear-gradient(110deg,#102956,#164fb4);color:white;padding:22px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#logout {width:auto;background:white;color:#164397;margin:0;padding:9px 16px;flex-shrink:0}
+#dashboard section {padding:5%}
+#dashboard h1 {font-size:clamp(24px,4vw,35px)}
+#dashboard h2 {font-size:21px;margin:0}
+.identity {display:flex;align-items:center;gap:16px;margin:24px 0 32px;background:#eff5ff;padding:20px;border-radius:16px}
+#avatar {display:grid;place-items:center;background:#164fb4;color:white;border-radius:50%;width:52px;height:52px;flex:none;font-weight:bold;font-size:20px}
+#studentEmail {color:#52627c}
+#progressText {display:block;color:#1857b5;margin:6px 0}
+progress {width:100%;height:14px;accent-color:#14806d}
+#dashboard label {display:flex;align-items:center;gap:16px;padding:16px;border:1px solid #dbe5f5;border-radius:12px;cursor:pointer;margin:12px 0;font-size:16px}
+#dashboard label:has(:checked) {background:#ecfaf5;border-color:#85d7bf}
+#dashboard input {width:21px;height:21px;flex:none;accent-color:#14806d}
+#dashboard small {display:block;color:#52627c;letter-spacing:1px}
+#dashboard p {font-size:14px;margin:18px 0 0}
 </style>
 </head>
 <body>
-<main>
+<main id="entry">
   <aside>
     <div class="brand">
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
@@ -67,7 +84,7 @@ button:hover {background:#0c409f}
       <circle cx="277" cy="208" r="43" fill="#72e3dc"/>
       <path d="M257 209l13 13 27-30" stroke="#103768" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <div class="caption"><small>SPRINTS 01 &amp; 02</small><h2>Student portal</h2></div>
+    <div class="caption"><small>SPRINTS 01–03</small><h2>Student portal</h2></div>
   </aside>
   <section>
     <form id="login" autocomplete="off">
@@ -94,11 +111,25 @@ button:hover {background:#0c409f}
         <button type="button" id="fill">Fill demo details</button>
       </div>
     </form>
-    <div id="success" hidden>
-      <h1 tabindex="-1">Welcome, student!</h1>
-      <p>You’ve signed in to the classroom demo.</p>
-      <button id="logout">Sign out</button>
+    </section>
+</main>
+<main id="dashboard" hidden>
+  <header><strong>Azure Boards Lab</strong><button id="logout">Sign out</button></header>
+  <section>
+    <h1 id="dashboardTitle" tabindex="-1">Student dashboard</h1>
+    <div class="identity">
+      <span id="avatar" aria-hidden="true"></span>
+      <div><strong id="studentName"></strong><div id="studentEmail"></div></div>
     </div>
+    <h2>My sprint checklist</h2>
+    <output id="progressText" aria-live="polite"></output>
+    <progress id="completion" max="3" value="0" aria-label="Completed exercises"></progress>
+    <div id="tasks">
+      <label><input type="checkbox"><span><small>SPRINT 01 · STUDENT LOGIN</small>Test a failed login and a successful sign-in</span></label>
+      <label><input type="checkbox"><span><small>SPRINT 02 · REGISTRATION</small>Create an account and test a duplicate email</span></label>
+      <label><input type="checkbox"><span><small>SPRINT 03 · DASHBOARD</small>Verify your name and email above</span></label>
+    </div>
+    <p>Practice only. Checks reset when you sign out or refresh. They don’t update Azure Boards.</p>
   </section>
 </main>
 <script>
@@ -184,15 +215,29 @@ form.onsubmit = async event => {
   }
   form.reset();
   showPassword(false);
-  form.hidden = true;
-  get('success').hidden = false;
-  const heading = get('success').querySelector('h1');
-  heading.textContent = 'Welcome, ' + result.name + '!';
-  heading.focus();
+  get('entry').hidden = true;
+  get('studentName').textContent = result.name;
+  get('studentEmail').textContent = data.email;
+  get('avatar').textContent = Array.from(result.name)[0].toUpperCase();
+  updateProgress();
+  get('dashboard').hidden = false;
+  document.title = 'Student dashboard · Azure Boards Lab';
+  get('dashboardTitle').focus();
 };
+const tasks = Array.from(get('tasks').querySelectorAll('input'));
+function updateProgress() {
+  const count = tasks.filter(task => task.checked).length;
+  get('completion').value = count;
+  get('progressText').textContent = count + ' of ' + tasks.length + ' exercises complete';
+}
+get('tasks').onchange = updateProgress;
 get('logout').onclick = () => {
-  get('success').hidden = true;
-  form.hidden = false;
+  get('dashboard').hidden = true;
+  for (const id of ['studentName', 'studentEmail', 'avatar']) get(id).textContent = '';
+  tasks.forEach(task => task.checked = false);
+  updateProgress();
+  get('entry').hidden = false;
+  document.title = 'Student login · Azure Boards Lab';
   email.focus();
 };
 </script>
